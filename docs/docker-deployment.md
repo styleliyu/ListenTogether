@@ -13,7 +13,7 @@ push main
   -> 健康检查通过后完成；失败时恢复上一标签
 ```
 
-- 宿主机宝塔/Nginx继续管理域名和 HTTPS。
+- 生产宿主机是腾讯云上海 Ubuntu 24.04。Nginx 管理域名和 HTTPS，站点配置位于 `/etc/nginx/sites-available/listentogether-acme` 和 `/etc/nginx/sites-available/listentogether-https`。
 - Web 容器仅监听宿主机 `127.0.0.1:18080`，避开现有的 `8080` 服务。
 - API 不暴露宿主机端口，只接受 Web 容器的 Docker 内网访问。
 - API 通过只读挂载的 Unix socket 访问宿主机现有 PostgreSQL，数据库端口不对容器网桥或公网开放。
@@ -28,7 +28,7 @@ push main
 | --- | --- |
 | `PRODUCTION_ORIGIN` | `https://podcast.still-fantasy.com` |
 | `PRODUCTION_WEBSOCKET_URL` | `wss://podcast.still-fantasy.com/ws` |
-| `DEPLOY_HOST` | 生产服务器 IP 或 SSH 域名 |
+| `DEPLOY_HOST` | `124.220.199.203`（腾讯云上海） |
 | `DEPLOY_PORT` | `22` |
 | `DEPLOY_USER` | `deploy` |
 | `DEPLOY_ENABLED` | 初始化期间为 `false`，完成服务器准备后改为 `true` |
@@ -58,7 +58,7 @@ Workflow 使用仓库自动签发的 `GITHUB_TOKEN` 发布 GHCR，不需要个�
 
 ## PostgreSQL 与生产配置
 
-现有生产环境使用 PostgreSQL。以 root 运行一次准备脚本：
+当前生产环境使用宿主机 PostgreSQL 16，原 PostgreSQL 13 数据库已用逻辑备份恢复。以下是从旧 PM2 主机迁出时使用的一次性准备流程：
 
 ```bash
 curl -fsSLo /root/listentogether-prepare-postgres.sh \
@@ -97,7 +97,7 @@ bash /root/listentogether-prepare-postgres.sh
     pg_hba.conf.<时间>
 ```
 
-## 宝塔/Nginx切换
+## Nginx 站点切换
 
 Compose 启动并且以下地址返回 `ok` 后再切换站点：
 
@@ -105,7 +105,7 @@ Compose 启动并且以下地址返回 `ok` 后再切换站点：
 curl --fail http://127.0.0.1:18080/healthz
 ```
 
-将 HTTPS server block 中原有静态站点和 `/api`、`/ws` 规则替换成 `deploy/nginx-host.conf.example` 的统一反向代理配置。执行 `nginx -t` 成功后再重载 Nginx。
+新机的 HTTPS 站点转发到 Compose Web 服务，并保留播客的唤醒入口。修改现有站点前，先核对 `/etc/nginx/sites-available/listentogether-https` 的 API、WebSocket 和唤醒规则。执行 `nginx -t` 成功后再重载 Nginx。
 
 ## 首次发布顺序
 
