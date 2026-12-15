@@ -13,3 +13,29 @@ export interface VisitorRepository {
   add(visitor: Omit<Visitor, "_id">): Promise<string>
   update(id: string, visitor: Visitor): Promise<void>
 }
+
+export type NeteaseAuthState =
+  | "waiting_scan"
+  | "waiting_confirm"
+  | "authorized"
+  | "expired"
+  | "failed"
+
+export interface NeteaseAuthSessionRecord {
+  clientId: string
+  loginId: string
+  state: NeteaseAuthState
+  providerStatus?: number
+  message?: string
+  qrCodeUrl?: string
+  encryptedSecrets: string
+  createdAt: number
+  updatedAt: number
+  lastPolledAt?: number
+}
+
+export interface NeteaseAuthRepository {
+  getByClientId(clientId: string): Promise<NeteaseAuthSessionRecord | undefined>
+  save(record: NeteaseAuthSessionRecord): Promise<void>
+  deleteByClientId(clientId: string): Promise<boolean>
+}

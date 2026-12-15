@@ -1,15 +1,17 @@
 import { env } from "../config/env"
-import type { RoomRepository, VisitorRepository } from "./types"
+import type { NeteaseAuthRepository, RoomRepository, VisitorRepository } from "./types"
 
 type SqliteModule = typeof import("../db")
 type PostgresRoomModule = typeof import("../db/postgres/roomRepository")
 type PostgresVisitorModule = typeof import("../db/postgres/visitorRepository")
+type PostgresNeteaseAuthModule = typeof import("../db/postgres/neteaseAuthRepository")
 type PostgresInitModule = typeof import("../db/postgres/init")
 type PostgresPoolModule = typeof import("../db/postgres/pool")
 
 interface RepositorySet {
   roomRepo: RoomRepository
   visitorRepo: VisitorRepository
+  neteaseAuthRepo: NeteaseAuthRepository
 }
 
 function createRepositories(): RepositorySet {
@@ -19,16 +21,19 @@ function createRepositories(): RepositorySet {
     }
     const roomModule = require("../db/postgres/roomRepository") as PostgresRoomModule
     const visitorModule = require("../db/postgres/visitorRepository") as PostgresVisitorModule
+    const neteaseAuthModule = require("../db/postgres/neteaseAuthRepository") as PostgresNeteaseAuthModule
     return {
       roomRepo: roomModule.postgresRoomRepo,
-      visitorRepo: visitorModule.postgresVisitorRepo
+      visitorRepo: visitorModule.postgresVisitorRepo,
+      neteaseAuthRepo: neteaseAuthModule.postgresNeteaseAuthRepo
     }
   }
 
   const sqliteModule = require("../db") as SqliteModule
   return {
     roomRepo: sqliteModule.roomRepo,
-    visitorRepo: sqliteModule.visitorRepo
+    visitorRepo: sqliteModule.visitorRepo,
+    neteaseAuthRepo: sqliteModule.neteaseAuthRepo
   }
 }
 
@@ -36,6 +41,7 @@ const repositories = createRepositories()
 
 export const roomRepo = repositories.roomRepo
 export const visitorRepo = repositories.visitorRepo
+export const neteaseAuthRepo = repositories.neteaseAuthRepo
 
 export async function initializeDatabase(): Promise<void> {
   if (env.databaseProvider !== "postgres") return
@@ -49,4 +55,10 @@ export async function checkDatabaseHealth(): Promise<void> {
   await poolModule.checkPgConnection()
 }
 
-export type { RoomRepository, VisitorRepository } from "./types"
+export type {
+  NeteaseAuthRepository,
+  NeteaseAuthSessionRecord,
+  NeteaseAuthState,
+  RoomRepository,
+  VisitorRepository
+} from "./types"

@@ -4,7 +4,12 @@ import crypto from "crypto"
 import Database from "better-sqlite3"
 import type { Room, Visitor } from "./types"
 import { env } from "./config/env"
-import type { RoomRepository, VisitorRepository } from "./repositories/types"
+import type {
+  NeteaseAuthRepository,
+  NeteaseAuthSessionRecord,
+  RoomRepository,
+  VisitorRepository
+} from "./repositories/types"
 import { normalizeRoomForStorage } from "./repositories/normalizeRoomForStorage"
 
 const DEFAULT_DB_PATH = path.resolve(process.cwd(), "data", "podcast-together.db")
@@ -35,6 +40,21 @@ db.exec(`
     nonce TEXT NOT NULL UNIQUE,
     data TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS netease_auth_sessions (
+    client_id TEXT PRIMARY KEY,
+    login_id TEXT NOT NULL UNIQUE,
+    state TEXT NOT NULL,
+    provider_status INTEGER,
+    message TEXT,
+    qr_code_url TEXT,
+    encrypted_secrets TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    last_polled_at INTEGER
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_netease_auth_login_id ON netease_auth_sessions(login_id);
 `)
 
 function createId(): string {
@@ -134,6 +154,74 @@ export const visitorRepo: VisitorRepository = {
 
   async update(id: string, visitor: Visitor): Promise<void> {
     saveVisitor({ ...visitor, _id: id })
+  }
+}
+
+type NeteaseAuthRow = {
+  client_id: string
+  login_id: string
+  state: NeteaseAuthSessionRecord["state"]
+  provider_status: number | null
+  message: string | null
+  qr_code_url: string | null
+  encrypted_secrets: string
+  created_at: number
+  updated_at: number
+  last_polled_at: number | null
+}
+
+function toNeteaseAuthSession(row?: NeteaseAuthRow): NeteaseAuthSessionRecord | undefined {
+  if (!row) return undefined
+  return {
+    clientId: row.client_id,
+    loginId: row.login_id,
+    state: row.state,
+    providerStatus: row.provider_status ?? undefined,
+    message: row.message ?? undefined,
+    qrCodeUrl: row.qr_code_url ?? undefined,
+    encryptedSecrets: row.encrypted_secrets,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    lastPolledAt: row.last_polled_at ?? undefined
+  }
+}
+
+export const neteaseAuthRepo: NeteaseAuthRepository = {
+  async getByClientId(clientId: string): Promise<NeteaseAuthSessionRecord | undefined> {
+    const row = db.prepare("SELECT * FROM netease_auth_sessions WHERE client_id = ?").get(clientId) as NeteaseAuthRow | undefined
+    return toNeteaseAuthSession(row)
+  },
+
+  async save(record: NeteaseAuthSessionRecord): Promise<void> {
+    db.prepare(`
+      INSERT INTO netease_auth_sessions (
+        client_id, login_id, state, provider_status, message, qr_code_url,
+        encrypted_secrets, created_at, updated_at, last_polled_at
+      ) VALUES (
+        @clientId, @loginId, @state, @providerStatus, @message, @qrCodeUrl,
+        @encryptedSecrets, @createdAt, @updatedAt, @lastPolledAt
+      )
+      ON CONFLICT(client_id) DO UPDATE SET
+        login_id = excluded.login_id,
+        state = excluded.state,
+        provider_status = excluded.provider_status,
+        message = excluded.message,
+        qr_code_url = excluded.qr_code_url,
+        encrypted_secrets = excluded.encrypted_secrets,
+        created_at = excluded.created_at,
+        updated_at = excluded.updated_at,
+        last_polled_at = excluded.last_polled_at
+    `).run({
+      ...record,
+      providerStatus: record.providerStatus ?? null,
+      message: record.message ?? null,
+      qrCodeUrl: record.qrCodeUrl ?? null,
+      lastPolledAt: record.lastPolledAt ?? null
+    })
+  },
+
+  async deleteByClientId(clientId: string): Promise<boolean> {
+    return db.prepare("DELETE FROM netease_auth_sessions WHERE client_id = ?").run(clientId).changes > 0
   }
 }
 

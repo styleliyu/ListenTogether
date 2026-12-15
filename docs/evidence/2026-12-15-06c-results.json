@@ -1,0 +1,1632 @@
+{
+  "date": "2026-12-15",
+  "decision": "NOT_ACCEPTED",
+  "original": "7ed9ba3959cf22b504cd483393e71771a0b74560 + worktree",
+  "candidateBaseTree": "c7fdca1be556987458690436627b2b57e913610b",
+  "candidate": "codex/06c-stability (unborn, includes untracked files)",
+  "joint": "temporary integration, not applied",
+  "sha256": {
+    "backend/src/main/java/com/allcanlisten/room/RoomCatchUpScheduler.java": {
+      "candidate": "e93b434eabec537188dbdfccccc784ae3b613321fa59336bc768ef9ac701e44b",
+      "baseArchive": null,
+      "original": null,
+      "joint": "e93b434eabec537188dbdfccccc784ae3b613321fa59336bc768ef9ac701e44b"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomChannel.java": {
+      "candidate": "06ae1f5bbc16227c6f9f54bacc19c9b5fa2a80b0ebbcc4b39acbe730c5560c12",
+      "baseArchive": "7f1fe0af6f210eb966e629149611e994f4b622c1a78accf69dc1fb851f4903a9",
+      "original": "8c98e31bdff198681ac924c0edc4b3496fd34dbbb2e1bbaf5e989f0058190219",
+      "joint": "8a2c5c203c7411503a99bf93d54fb9af6698804e917de7a81b0665ad747efc46"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomEventStore.java": {
+      "candidate": "62fbadcff2927514140a64e1695ffbeea7119d54f7fb4e8d44e30e2255c8a72b",
+      "baseArchive": "d2dd796af090abb84b72618f73f038659c22df9bcc7cb26b48aef19f158536f6",
+      "original": "d2dd796af090abb84b72618f73f038659c22df9bcc7cb26b48aef19f158536f6",
+      "joint": "62fbadcff2927514140a64e1695ffbeea7119d54f7fb4e8d44e30e2255c8a72b"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomMemberLifecycle.java": {
+      "candidate": "610fdc10ef4df8fc7f46231b3419ddc8797c43ad3cc593cb89fb8e49a300afaf",
+      "baseArchive": null,
+      "original": null,
+      "joint": "610fdc10ef4df8fc7f46231b3419ddc8797c43ad3cc593cb89fb8e49a300afaf"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomService.java": {
+      "candidate": "ab1de6060532a6cfc04f548f949edad356891d321fbaf62642e450b3d451e3b8",
+      "baseArchive": "16e104a4ebe0fa11bdd44bf4c7918c5f968e95fe5b6eb36ed75f2c637020b5b5",
+      "original": "74e02d2ae2189e0ccd8f1d8054c10528deac988391c9d3c2808f505400461468",
+      "joint": "0ba9c285e3bccebae8e63b1a94abdece910e7a5eb4647c371c6f0d9c56444a87"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomSessionSender.java": {
+      "candidate": "75108af163bd05590da256d4f3f3aa165a74aabea12d0fdb0b7a2e5e7621310b",
+      "baseArchive": null,
+      "original": null,
+      "joint": "75108af163bd05590da256d4f3f3aa165a74aabea12d0fdb0b7a2e5e7621310b"
+    },
+    "backend/src/main/java/com/allcanlisten/room/RoomStabilityConfig.java": {
+      "candidate": "cb5ba71553c93faa919e586bf9abedde847e7ff5b4d7f1eeadbab7059d471bd1",
+      "baseArchive": null,
+      "original": null,
+      "joint": "cb5ba71553c93faa919e586bf9abedde847e7ff5b4d7f1eeadbab7059d471bd1"
+    },
+    "backend/src/main/resources/application.properties": {
+      "candidate": "96cb523c440a12157c4e80687c00e4874110be1b898801ea0500d46338d92422",
+      "baseArchive": "633721f6f55e139b619c1c2466d2f7ec791e148de1486cdf30c312bb25032b6f",
+      "original": "633721f6f55e139b619c1c2466d2f7ec791e148de1486cdf30c312bb25032b6f",
+      "joint": "96cb523c440a12157c4e80687c00e4874110be1b898801ea0500d46338d92422"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomEventPaginationAndGapRecoveryTest.java": {
+      "candidate": "fdf6a3fa5c3e9380c7b1eef5c1409bdc189c25f49906366d964c254329dab85d",
+      "baseArchive": null,
+      "original": null,
+      "joint": "fdf6a3fa5c3e9380c7b1eef5c1409bdc189c25f49906366d964c254329dab85d"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomEventSyncTest.java": {
+      "candidate": "33057602bc2ce74ddb79defa0fd8c7928c2dbe885298a2c8c35995dfbd923a42",
+      "baseArchive": "ebf61fbf102b8d0c4514c2513a4d5ff421ab965ae09b4f53c57ed5a3fbcce938",
+      "original": "ebf61fbf102b8d0c4514c2513a4d5ff421ab965ae09b4f53c57ed5a3fbcce938",
+      "joint": "33057602bc2ce74ddb79defa0fd8c7928c2dbe885298a2c8c35995dfbd923a42"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomServiceTest.java": {
+      "candidate": "4d5d0ef8fe45574ff4c1c6732afe132f4cf0186695730207ced00088152b9fa8",
+      "baseArchive": "b312828c0f3e3f02005a1d2feb0b42184978711a175a77b373135a6f047592f3",
+      "original": "b312828c0f3e3f02005a1d2feb0b42184978711a175a77b373135a6f047592f3",
+      "joint": "4d5d0ef8fe45574ff4c1c6732afe132f4cf0186695730207ced00088152b9fa8"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomSlowSocketIsolationTest.java": {
+      "candidate": "368ffd07396c1c88c56764d780664bf8c954054f375a1dfae2791dbc95f33d93",
+      "baseArchive": null,
+      "original": null,
+      "joint": "368ffd07396c1c88c56764d780664bf8c954054f375a1dfae2791dbc95f33d93"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomStaleMemberEvictionTest.java": {
+      "candidate": "fc472930effefeb8c0b18c92664bc88696a19bd926c82be56e38dfcb4fbd60cc",
+      "baseArchive": null,
+      "original": null,
+      "joint": "fc472930effefeb8c0b18c92664bc88696a19bd926c82be56e38dfcb4fbd60cc"
+    },
+    "benchmarks/rooms/test-ws-reconnect-policy.mjs": {
+      "candidate": "11391f2e7e0abc4a98f088cbad44f0323aaa98d7819e3fe8a7a49b5c018b8067",
+      "baseArchive": null,
+      "original": null,
+      "joint": "11391f2e7e0abc4a98f088cbad44f0323aaa98d7819e3fe8a7a49b5c018b8067"
+    },
+    "docs/HANDOFF.md": {
+      "candidate": "de1b5153c9fc02bd0be77c91308675218564a416ebe4593e5dbe865a5ef90ef7"
+    },
+    "docs/evidence/06c-stability-results.md": {
+      "candidate": "0a010fe2f884ed18154cb62ab4ea73b6392ad4e50ab1acd7bf1f9875276aad65"
+    },
+    "src/hooks/useRoomPage.ts": {
+      "candidate": "1f83b290ca65dd4448c947992dac7b248bd26fbb5ab89901e20abd685e790553",
+      "baseArchive": "d09dd719e451563b1ad13e05444ddd7b7dc11ba79f657018ad10aec17f5f58cc",
+      "original": "d09dd719e451563b1ad13e05444ddd7b7dc11ba79f657018ad10aec17f5f58cc",
+      "joint": "1f83b290ca65dd4448c947992dac7b248bd26fbb5ab89901e20abd685e790553"
+    },
+    "src/hooks/useRoomWebSocket.ts": {
+      "candidate": "4eb99286cd8bd2d320eb3cc8b11062b1b0b6f12d96af6084067500d03877a597",
+      "baseArchive": "664a7de0138939279835c291ccebb899c7a6c4aee0a01c74b544bcaf8a51ce60",
+      "original": "664a7de0138939279835c291ccebb899c7a6c4aee0a01c74b544bcaf8a51ce60",
+      "joint": "4eb99286cd8bd2d320eb3cc8b11062b1b0b6f12d96af6084067500d03877a597"
+    },
+    "src/hooks/wsReconnectPolicy.ts": {
+      "candidate": "eb132a7663875f48ee394d4f7cf9c2c91ea8df1b8423dd0488204431a8d61b08",
+      "baseArchive": null,
+      "original": null,
+      "joint": "eb132a7663875f48ee394d4f7cf9c2c91ea8df1b8423dd0488204431a8d61b08"
+    },
+    "src/pages/RoomPage/RoomPage.tsx": {
+      "candidate": "6d24cf3c29a8ca1e60106f135b3ac51c8ee9bbb7c150e15eb793057a80d5f37c",
+      "baseArchive": "4ebd2d2141e54988193c22ab67a552ecec2e9d12ea06697012f48c47fa75aff3",
+      "original": "4ebd2d2141e54988193c22ab67a552ecec2e9d12ea06697012f48c47fa75aff3",
+      "joint": "6d24cf3c29a8ca1e60106f135b3ac51c8ee9bbb7c150e15eb793057a80d5f37c"
+    },
+    "src/stores/roomStore.ts": {
+      "candidate": "1eb8b0f2046d13f7191dc3fe021454e3266dc6adabecea3d1282dc8c2387b02b",
+      "baseArchive": "ce19f31bd86666cfeef572ebb331f8568a426bfd87d628ac4ee6fbef4665c318",
+      "original": "ce19f31bd86666cfeef572ebb331f8568a426bfd87d628ac4ee6fbef4665c318",
+      "joint": "1eb8b0f2046d13f7191dc3fe021454e3266dc6adabecea3d1282dc8c2387b02b"
+    },
+    "src/types/index.ts": {
+      "candidate": "501589f1792c25bb54819a5a4dc2a2cec771e1342f3d385de42bdb8a212c2025",
+      "baseArchive": "7617b859b1bd8f7b63a270843de197b6a34ff40818cd0291fe82d680bf915b9a",
+      "original": "7617b859b1bd8f7b63a270843de197b6a34ff40818cd0291fe82d680bf915b9a",
+      "joint": "501589f1792c25bb54819a5a4dc2a2cec771e1342f3d385de42bdb8a212c2025"
+    },
+    "backend/src/test/java/com/allcanlisten/room/RoomConsistencyAuditIT.java": {
+      "candidate": "4d21eae57cfbf43dca428080f817d0395177cd99a2e826022a923a81eb2747fb",
+      "baseArchive": "4d21eae57cfbf43dca428080f817d0395177cd99a2e826022a923a81eb2747fb",
+      "original": "4d21eae57cfbf43dca428080f817d0395177cd99a2e826022a923a81eb2747fb",
+      "joint": "4d21eae57cfbf43dca428080f817d0395177cd99a2e826022a923a81eb2747fb"
+    },
+    "docs/plans/06c-room-stability.md": {
+      "candidate": "91a7e36e6c17f36f06c2e4ea95975f9a00242a2e10329e07b7bc5d589387f783"
+    },
+    "benchmarks/rooms/06c-review/Room06cReviewIT.java": {
+      "original": "07263735e00ec6c7539226d1fa9d7cad7b1c043c39e3abbe861e8583c80d896b"
+    },
+    "benchmarks/rooms/06c-review/verify-browser.ps1": {
+      "original": "105ad9880ddfc9c8cef5d3085b0f3b92cfe1d4d19fc5e50d580c0855f96dc1b2"
+    },
+    "benchmarks/rooms/verify-06b-dual-browser.mjs": {
+      "original": "5886a97419e1d90467dcfd1610ad1d934d424c17d11c13f08eea99a6652d2902"
+    },
+    "benchmarks/rooms/verify-03-dual-instance.mjs": {
+      "original": "96f0ecd49f27b6defd4ca4d99d45e0ce0ff5a7bd5dc66cad3ada7a02ed84d9ea"
+    },
+    "benchmarks/rooms/06c-review/verify-boundary.ps1": {
+      "original": "ca9a167a6ba9f73b402dd27fd4d49abcffdc7a77c54f736090c352004288916f"
+    }
+  },
+  "suites": {
+    "base/audit": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "failure",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "failure",
+          "slowSocketDoesNotBlockNextRoomCommand": "failure",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "failure",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "base/pg": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "failure",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "failure",
+          "slowSocketDoesNotBlockNextRoomCommand": "failure",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "failure",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "candidate/verify": {
+      "AgentServiceTest": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "dedupProtectsPlayingItemAndPreservesDifferentCoverageSources": "pass",
+          "confirmIdempotencyCancelAndModelTimeoutKeepManualOperationsSafe": "pass",
+          "multiTurnSelectionRespectsExclusionsUnknownConditionsAndParentPlan": "pass",
+          "revokedPermissionOrLeftMemberCannotConfirmExistingPlan": "pass",
+          "queueVersionConflictBlocksStaleConfirmUntilRePreview": "pass"
+        }
+      },
+      "AiDjServiceTest": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "disableAndOwnerTransferDuringDjWaitDiscardLateResultsWithNoResidualTasks": "pass",
+          "modelUnavailableAndNoCommonCandidatePauseCleanlyWhileManualControlRemainsActive": "pass",
+          "manualInsertDuringDjWaitDiscardsStaleCandidateAndPreservesManualOrder": "pass",
+          "memberLeavePreferenceChangeAndGrantExpiryInvalidateStaleCandidates": "pass",
+          "onlyOwnerCanToggleDjAndTailAppendProtectsManualQueue": "pass",
+          "concurrentLeaseContentionAppendsOnlyOncePerSlot": "pass"
+        }
+      },
+      "CatalogServiceTest": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "platformEntitlementDistinguishesFullPreviewExpiredRegionAndUnavailable": "pass",
+          "searchDistinguishesSameTitleVersionsAndHidesOtherUsersPrivateUploads": "pass",
+          "personalLibrarySharingCanBeToggledOnlyByOwnerAndRevokesLiveTickets": "pass",
+          "playbackTicketsEnforceCrossUserIsolationExpiryAndLogoutRevocation": "pass",
+          "roomPlayabilitySummarizesCommonAccessWithoutLeakingPrivateMemberOwnership": "pass"
+        }
+      },
+      "RecommendationServiceTest": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "commonPlayabilityHardFilterAndNoIntersectionGuidance": "pass",
+          "multiRoundLeastMiseryCoverageAndZeroPrivacyLeakage": "pass",
+          "feedbackDeduplicationAndHostOrUnplayableSkipIsolation": "pass",
+          "coldStartPersonalizationToggleAndClearPreventsStaleBackfill": "pass",
+          "offlineArtifactLoadingAndHotCacheHitInvalidation": "pass",
+          "threeMemberVotingWithdrawAndLeaveExcludesVotesAndPreferences": "pass"
+        }
+      },
+      "PlaylistImportTest": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "cancelledImportRejectsLateBatchAndReportsExactCounts": "pass",
+          "midImportPermissionRevocationStopsSubsequentBatches": "pass",
+          "retryDeduplicatesByOriginalPositionWhilePreservingIntentionalDuplicates": "pass"
+        }
+      },
+      "RoomConsistencyRegressionTest": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "expiredLeaseAndLateGrantRevocationCannotCommitDjCandidate": "pass",
+          "lostResponseCanRecoverReceiptAndDuplicateRecordingCopiesDeleteIndependently": "pass",
+          "djPauseRollsBackOnEventFailure": "pass",
+          "authenticatedPrincipalBindingBlocksImpersonationCrossRoomAndLogoutStaleSocket": "pass",
+          "importCancelPublishesOutboxEventAndRollsBackOnEventFailure": "pass",
+          "reenteredMemberCannotConfirmStaleAgentPreview": "pass",
+          "faultInjectionAndGrantWritesBlockedByDefaultAndAgentRequiresBearerSession": "pass"
+        }
+      },
+      "RoomEventPaginationAndGapRecoveryTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentAppendDuringPaginationDeliversAllInOrderWithNoFalseGap": "pass",
+          "resyncIsolatesOldQueueSoStaleQueuedFramesCannotOverwriteFreshSnapshot": "pass",
+          "emptyPageWithHigherWatermarkTriggersSnapshotRecovery": "pass",
+          "secondActiveRoomDoesNotWaitForFirstRoomsPaginatedBacklogToClear": "pass",
+          "missingLeaveCloseEventStaleGenerationAndLoggedOutSessionReceiveNoSnapshotAndClose": "pass",
+          "pageSize2Backlog5HandlesCrossPageCloseDuplicateHintsAndBoundedReads": "pass",
+          "missingHeadGapRecoversCurrentQueuePermissionsPlayEpochAndProgressViaSnapshot": "pass",
+          "missingMiddleGapDeliversContinuousPrefixThenRecoversViaSnapshot": "pass"
+        }
+      },
+      "RoomEventSyncTest": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "remoteHintCatchUpDeliversStrictlyOnceAndIgnoresDuplicateHints": "pass",
+          "commandReceiptReplaysIdenticalRetryAndRejectsConflictingParams": "pass"
+        }
+      },
+      "RoomServiceTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentSubscriptionSeesRenameInSnapshotOrExactlyOnceAfterHistory": "pass",
+          "deletePersistentRoomBroadcastsDeletedThenClosesAllSessionsAndBlocksFutureWrites": "pass",
+          "permissionSwitchesBlockMemberMediaCommandsWithoutMutatingState": "pass",
+          "deletePersistentRoomClearsChatAndQueueRecords": "pass",
+          "failedCommandsLeaveNoNoticeAndMembershipIsRoomSpecific": "pass",
+          "onlyOneConcurrentEntryTakesTheLastSeat": "pass",
+          "transferOwnerAndPermissionsFlipAuthorityAndPreserveFallback": "pass",
+          "repeatedEntryKeepsGuestIdentityEvenAtCapacity": "pass",
+          "leaveInvalidatesStaleSocketsAndDiffersBetweenTempAndPersistentRooms": "pass",
+          "concurrentAutoAdvanceFromSameIndexAdvancesExactlyOnce": "pass"
+        }
+      },
+      "RoomSlowSocketIsolationTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "permanentlyBlockedWriteTimesOutReclaimsResourcesAndFreesWorker": "pass",
+          "deleteRoomDeliversDeletedNoticeBeforeCloseForNormalPeerAndForceClosesSlowPeer": "pass",
+          "leaveInvalidatesOldGenerationDropsQueuedBusinessFramesAndProtectsNewSocket": "pass",
+          "globalPendingBudgetCapsTotalBacklogAcrossConnectionsAndReclaims": "pass",
+          "slowSocketDoesNotBlockHeartbeatNormalPeerOrSpectatorRoom": "pass",
+          "multipleSlowConnectionsDoNotStarveNormalPeer": "pass",
+          "byteBudgetAllowsLegalLargeSnapshotAndRejectsOversizedSlowBacklog": "pass",
+          "duplicateHintsDoNotReenqueueAndSendFailureDoesNotAdvanceDeliveredSeq": "pass",
+          "executorSaturationNeverFallsBackToCallerThreadSynchronously": "pass",
+          "perConnectionQueueOverflowDetachesSlowClientAndReclaimsResources": "pass"
+        }
+      },
+      "RoomStaleMemberEvictionTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "eventWriteFailureRollsBackEvictionOwnerVotesDjVersionAndNotices": "pass",
+          "fullRoomReturnsR0001BeforeHeartbeatThenTwoInstancesRaceForSingleVacatedSeat": "pass",
+          "controllableClockVerifiesBeforeExactAndAfterTimeoutBoundaryAndNoEventsOnPureRefresh": "pass",
+          "multipleEvictionsCloseEveryStaleSocketAndHandoverTempOwnerOnce": "pass",
+          "persistentRoomRetainsOwnerAfterEvictionAndOldCloseDoesNotCloseReenteredSocket": "pass",
+          "concurrentRenewalVsEvictionIsStrictlySerializedByRoomLock": "pass",
+          "renewalAndEvictionRaceRespectsTransactionOrder": "pass",
+          "evictionRemovesStaleVotesInvalidatesInFlightDjAndOwnerEvictionDisablesDj": "pass"
+        }
+      }
+    },
+    "candidate/audit": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "failure",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "failure",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "candidate/pg": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "failure",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "failure",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      },
+      "RoomEventPaginationAndGapRecoveryTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentAppendDuringPaginationDeliversAllInOrderWithNoFalseGap": "pass",
+          "resyncIsolatesOldQueueSoStaleQueuedFramesCannotOverwriteFreshSnapshot": "pass",
+          "emptyPageWithHigherWatermarkTriggersSnapshotRecovery": "pass",
+          "secondActiveRoomDoesNotWaitForFirstRoomsPaginatedBacklogToClear": "pass",
+          "missingLeaveCloseEventStaleGenerationAndLoggedOutSessionReceiveNoSnapshotAndClose": "pass",
+          "pageSize2Backlog5HandlesCrossPageCloseDuplicateHintsAndBoundedReads": "pass",
+          "missingHeadGapRecoversCurrentQueuePermissionsPlayEpochAndProgressViaSnapshot": "pass",
+          "missingMiddleGapDeliversContinuousPrefixThenRecoversViaSnapshot": "pass"
+        }
+      },
+      "RoomSlowSocketIsolationTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "permanentlyBlockedWriteTimesOutReclaimsResourcesAndFreesWorker": "pass",
+          "deleteRoomDeliversDeletedNoticeBeforeCloseForNormalPeerAndForceClosesSlowPeer": "pass",
+          "leaveInvalidatesOldGenerationDropsQueuedBusinessFramesAndProtectsNewSocket": "pass",
+          "globalPendingBudgetCapsTotalBacklogAcrossConnectionsAndReclaims": "pass",
+          "slowSocketDoesNotBlockHeartbeatNormalPeerOrSpectatorRoom": "pass",
+          "multipleSlowConnectionsDoNotStarveNormalPeer": "pass",
+          "byteBudgetAllowsLegalLargeSnapshotAndRejectsOversizedSlowBacklog": "pass",
+          "duplicateHintsDoNotReenqueueAndSendFailureDoesNotAdvanceDeliveredSeq": "pass",
+          "executorSaturationNeverFallsBackToCallerThreadSynchronously": "pass",
+          "perConnectionQueueOverflowDetachesSlowClientAndReclaimsResources": "pass"
+        }
+      },
+      "RoomStaleMemberEvictionTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "eventWriteFailureRollsBackEvictionOwnerVotesDjVersionAndNotices": "pass",
+          "fullRoomReturnsR0001BeforeHeartbeatThenTwoInstancesRaceForSingleVacatedSeat": "pass",
+          "controllableClockVerifiesBeforeExactAndAfterTimeoutBoundaryAndNoEventsOnPureRefresh": "pass",
+          "multipleEvictionsCloseEveryStaleSocketAndHandoverTempOwnerOnce": "pass",
+          "persistentRoomRetainsOwnerAfterEvictionAndOldCloseDoesNotCloseReenteredSocket": "pass",
+          "concurrentRenewalVsEvictionIsStrictlySerializedByRoomLock": "pass",
+          "renewalAndEvictionRaceRespectsTransactionOrder": "pass",
+          "evictionRemovesStaleVotesInvalidatesInFlightDjAndOwnerEvictionDisablesDj": "pass"
+        }
+      }
+    },
+    "candidate/boundary": {
+      "Room06cReviewIT": {
+        "tests": 6,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "saturatedCloserMustNotDropLastClose": "failure",
+          "transientSnapshotFailureMustRecoverOrDisconnectEveryAffectedPeer": "failure",
+          "heartbeatWaitingAcrossTimeoutMustUseTheLockedTime": "failure",
+          "controlBothPeersCatchUpWithoutReadFailure": "pass",
+          "deletionDuringResyncMustCloseTheResyncingPeerToo": "failure",
+          "timeoutMustRestoreWriterCapacityEvenIfTransportIgnoresInterruptAndClose": "failure"
+        }
+      }
+    },
+    "candidate/boundarypg": {
+      "Room06cReviewIT": {
+        "tests": 6,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "saturatedCloserMustNotDropLastClose": "failure",
+          "transientSnapshotFailureMustRecoverOrDisconnectEveryAffectedPeer": "failure",
+          "heartbeatWaitingAcrossTimeoutMustUseTheLockedTime": "failure",
+          "controlBothPeersCatchUpWithoutReadFailure": "pass",
+          "deletionDuringResyncMustCloseTheResyncingPeerToo": "failure",
+          "timeoutMustRestoreWriterCapacityEvenIfTransportIgnoresInterruptAndClose": "failure"
+        }
+      }
+    },
+    "joint/verify": {
+      "AgentServiceTest": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "dedupProtectsPlayingItemAndPreservesDifferentCoverageSources": "pass",
+          "confirmIdempotencyCancelAndModelTimeoutKeepManualOperationsSafe": "pass",
+          "multiTurnSelectionRespectsExclusionsUnknownConditionsAndParentPlan": "pass",
+          "revokedPermissionOrLeftMemberCannotConfirmExistingPlan": "pass",
+          "queueVersionConflictBlocksStaleConfirmUntilRePreview": "pass"
+        }
+      },
+      "AiDjServiceTest": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "disableAndOwnerTransferDuringDjWaitDiscardLateResultsWithNoResidualTasks": "pass",
+          "modelUnavailableAndNoCommonCandidatePauseCleanlyWhileManualControlRemainsActive": "pass",
+          "manualInsertDuringDjWaitDiscardsStaleCandidateAndPreservesManualOrder": "pass",
+          "memberLeavePreferenceChangeAndGrantExpiryInvalidateStaleCandidates": "pass",
+          "onlyOwnerCanToggleDjAndTailAppendProtectsManualQueue": "pass",
+          "concurrentLeaseContentionAppendsOnlyOncePerSlot": "pass"
+        }
+      },
+      "CatalogServiceTest": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "platformEntitlementDistinguishesFullPreviewExpiredRegionAndUnavailable": "pass",
+          "searchDistinguishesSameTitleVersionsAndHidesOtherUsersPrivateUploads": "pass",
+          "personalLibrarySharingCanBeToggledOnlyByOwnerAndRevokesLiveTickets": "pass",
+          "playbackTicketsEnforceCrossUserIsolationExpiryAndLogoutRevocation": "pass",
+          "roomPlayabilitySummarizesCommonAccessWithoutLeakingPrivateMemberOwnership": "pass"
+        }
+      },
+      "RecommendationServiceTest": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "commonPlayabilityHardFilterAndNoIntersectionGuidance": "pass",
+          "multiRoundLeastMiseryCoverageAndZeroPrivacyLeakage": "pass",
+          "feedbackDeduplicationAndHostOrUnplayableSkipIsolation": "pass",
+          "coldStartPersonalizationToggleAndClearPreventsStaleBackfill": "pass",
+          "offlineArtifactLoadingAndHotCacheHitInvalidation": "pass",
+          "threeMemberVotingWithdrawAndLeaveExcludesVotesAndPreferences": "pass"
+        }
+      },
+      "PlaylistImportTest": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "cancelledImportRejectsLateBatchAndReportsExactCounts": "pass",
+          "midImportPermissionRevocationStopsSubsequentBatches": "pass",
+          "retryDeduplicatesByOriginalPositionWhilePreservingIntentionalDuplicates": "pass"
+        }
+      },
+      "RoomConsistencyRegressionTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "expiredLeaseAndLateGrantRevocationCannotCommitDjCandidate": "pass",
+          "lostResponseCanRecoverReceiptAndDuplicateRecordingCopiesDeleteIndependently": "pass",
+          "djPauseRollsBackOnEventFailure": "pass",
+          "authenticatedPrincipalBindingBlocksImpersonationCrossRoomAndLogoutStaleSocket": "pass",
+          "importCancelPublishesOutboxEventAndRollsBackOnEventFailure": "pass",
+          "reenteredMemberCannotConfirmStaleAgentPreview": "pass",
+          "reconnectAfterLeaveReceivesConsistentSnapshotAndOnlyNewerEvents": "pass",
+          "faultInjectionAndGrantWritesBlockedByDefaultAndAgentRequiresBearerSession": "pass",
+          "playEpochGuardsStaleCallbacksAndControlledTracksPropagateRecordingId": "pass",
+          "crossInstanceVotesAndUnifiedDjRoundDriveNextSelection": "pass"
+        }
+      },
+      "RoomEventPaginationAndGapRecoveryTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentAppendDuringPaginationDeliversAllInOrderWithNoFalseGap": "pass",
+          "resyncIsolatesOldQueueSoStaleQueuedFramesCannotOverwriteFreshSnapshot": "pass",
+          "emptyPageWithHigherWatermarkTriggersSnapshotRecovery": "pass",
+          "secondActiveRoomDoesNotWaitForFirstRoomsPaginatedBacklogToClear": "pass",
+          "missingLeaveCloseEventStaleGenerationAndLoggedOutSessionReceiveNoSnapshotAndClose": "pass",
+          "pageSize2Backlog5HandlesCrossPageCloseDuplicateHintsAndBoundedReads": "pass",
+          "missingHeadGapRecoversCurrentQueuePermissionsPlayEpochAndProgressViaSnapshot": "pass",
+          "missingMiddleGapDeliversContinuousPrefixThenRecoversViaSnapshot": "pass"
+        }
+      },
+      "RoomEventSyncTest": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "remoteHintCatchUpDeliversStrictlyOnceAndIgnoresDuplicateHints": "pass",
+          "commandReceiptReplaysIdenticalRetryAndRejectsConflictingParams": "pass"
+        }
+      },
+      "RoomServiceTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentSubscriptionSeesRenameInSnapshotOrExactlyOnceAfterHistory": "pass",
+          "deletePersistentRoomBroadcastsDeletedThenClosesAllSessionsAndBlocksFutureWrites": "pass",
+          "permissionSwitchesBlockMemberMediaCommandsWithoutMutatingState": "pass",
+          "deletePersistentRoomClearsChatAndQueueRecords": "pass",
+          "failedCommandsLeaveNoNoticeAndMembershipIsRoomSpecific": "pass",
+          "onlyOneConcurrentEntryTakesTheLastSeat": "pass",
+          "transferOwnerAndPermissionsFlipAuthorityAndPreserveFallback": "pass",
+          "repeatedEntryKeepsGuestIdentityEvenAtCapacity": "pass",
+          "leaveInvalidatesStaleSocketsAndDiffersBetweenTempAndPersistentRooms": "pass",
+          "concurrentAutoAdvanceFromSameIndexAdvancesExactlyOnce": "pass"
+        }
+      },
+      "RoomSlowSocketIsolationTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "permanentlyBlockedWriteTimesOutReclaimsResourcesAndFreesWorker": "pass",
+          "deleteRoomDeliversDeletedNoticeBeforeCloseForNormalPeerAndForceClosesSlowPeer": "pass",
+          "leaveInvalidatesOldGenerationDropsQueuedBusinessFramesAndProtectsNewSocket": "pass",
+          "globalPendingBudgetCapsTotalBacklogAcrossConnectionsAndReclaims": "pass",
+          "slowSocketDoesNotBlockHeartbeatNormalPeerOrSpectatorRoom": "pass",
+          "multipleSlowConnectionsDoNotStarveNormalPeer": "pass",
+          "byteBudgetAllowsLegalLargeSnapshotAndRejectsOversizedSlowBacklog": "pass",
+          "duplicateHintsDoNotReenqueueAndSendFailureDoesNotAdvanceDeliveredSeq": "pass",
+          "executorSaturationNeverFallsBackToCallerThreadSynchronously": "pass",
+          "perConnectionQueueOverflowDetachesSlowClientAndReclaimsResources": "pass"
+        }
+      },
+      "RoomStaleMemberEvictionTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "eventWriteFailureRollsBackEvictionOwnerVotesDjVersionAndNotices": "pass",
+          "fullRoomReturnsR0001BeforeHeartbeatThenTwoInstancesRaceForSingleVacatedSeat": "pass",
+          "controllableClockVerifiesBeforeExactAndAfterTimeoutBoundaryAndNoEventsOnPureRefresh": "pass",
+          "multipleEvictionsCloseEveryStaleSocketAndHandoverTempOwnerOnce": "pass",
+          "persistentRoomRetainsOwnerAfterEvictionAndOldCloseDoesNotCloseReenteredSocket": "pass",
+          "concurrentRenewalVsEvictionIsStrictlySerializedByRoomLock": "pass",
+          "renewalAndEvictionRaceRespectsTransactionOrder": "pass",
+          "evictionRemovesStaleVotesInvalidatesInFlightDjAndOwnerEvictionDisablesDj": "pass"
+        }
+      }
+    },
+    "joint/audit": {
+      "Room06bBoundaryIT": {
+        "tests": 4,
+        "failures": 1,
+        "errors": 1,
+        "skipped": 0,
+        "cases": {
+          "importEventFailureRollsBackBatchIncludingDedupRows": "pass",
+          "knownDurationLegacyEndRequiresElapsedPlayback": "pass",
+          "lateLegacyEndAfterRemovingLastItemIsIgnored": "error",
+          "firstDirectItemAfterEmptyQueueDoesNotInheritRemovedRecording": "failure"
+        }
+      },
+      "Room06bReviewIT": {
+        "tests": 11,
+        "failures": 9,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "validMidQueueEndAdvancesExactlyOnce": "pass",
+          "lateVoteCannotSurviveLeaveAndReentry": "failure",
+          "changedItemLinkIsNotTheSameRequest": "failure",
+          "legacyAutoCannotAdvanceNeverStartedPausedTrack": "failure",
+          "delayedEndCannotStartNewlyAppendedSongAfterQueueStopped": "failure",
+          "expiredWhileWaitingForRoomLockCannotPauseDj": "failure",
+          "retriedEarlyBatchCannotReopenCompletedImport": "failure",
+          "duplicateEndAtQueueTailIsConsumedOnce": "failure",
+          "expiredWhileWaitingForRoomLockCannotAppend": "failure",
+          "importCannotCrossLeaveAndReentry": "failure",
+          "voteCommittedBeforeLeaveStaysRemovedAfterReentry": "pass"
+        }
+      },
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 1,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "error",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "joint/pg": {
+      "Room06bBoundaryIT": {
+        "tests": 4,
+        "failures": 1,
+        "errors": 1,
+        "skipped": 0,
+        "cases": {
+          "importEventFailureRollsBackBatchIncludingDedupRows": "pass",
+          "knownDurationLegacyEndRequiresElapsedPlayback": "pass",
+          "lateLegacyEndAfterRemovingLastItemIsIgnored": "error",
+          "firstDirectItemAfterEmptyQueueDoesNotInheritRemovedRecording": "failure"
+        }
+      },
+      "Room06bReviewIT": {
+        "tests": 11,
+        "failures": 9,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "validMidQueueEndAdvancesExactlyOnce": "pass",
+          "lateVoteCannotSurviveLeaveAndReentry": "failure",
+          "changedItemLinkIsNotTheSameRequest": "failure",
+          "legacyAutoCannotAdvanceNeverStartedPausedTrack": "failure",
+          "delayedEndCannotStartNewlyAppendedSongAfterQueueStopped": "failure",
+          "expiredWhileWaitingForRoomLockCannotPauseDj": "failure",
+          "retriedEarlyBatchCannotReopenCompletedImport": "failure",
+          "duplicateEndAtQueueTailIsConsumedOnce": "failure",
+          "expiredWhileWaitingForRoomLockCannotAppend": "failure",
+          "importCannotCrossLeaveAndReentry": "failure",
+          "voteCommittedBeforeLeaveStaysRemovedAfterReentry": "pass"
+        }
+      },
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      },
+      "RoomConsistencyRegressionTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "expiredLeaseAndLateGrantRevocationCannotCommitDjCandidate": "pass",
+          "lostResponseCanRecoverReceiptAndDuplicateRecordingCopiesDeleteIndependently": "pass",
+          "djPauseRollsBackOnEventFailure": "pass",
+          "authenticatedPrincipalBindingBlocksImpersonationCrossRoomAndLogoutStaleSocket": "pass",
+          "importCancelPublishesOutboxEventAndRollsBackOnEventFailure": "pass",
+          "reenteredMemberCannotConfirmStaleAgentPreview": "pass",
+          "reconnectAfterLeaveReceivesConsistentSnapshotAndOnlyNewerEvents": "pass",
+          "faultInjectionAndGrantWritesBlockedByDefaultAndAgentRequiresBearerSession": "pass",
+          "playEpochGuardsStaleCallbacksAndControlledTracksPropagateRecordingId": "pass",
+          "crossInstanceVotesAndUnifiedDjRoundDriveNextSelection": "pass"
+        }
+      },
+      "RoomEventPaginationAndGapRecoveryTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "concurrentAppendDuringPaginationDeliversAllInOrderWithNoFalseGap": "pass",
+          "resyncIsolatesOldQueueSoStaleQueuedFramesCannotOverwriteFreshSnapshot": "pass",
+          "emptyPageWithHigherWatermarkTriggersSnapshotRecovery": "pass",
+          "secondActiveRoomDoesNotWaitForFirstRoomsPaginatedBacklogToClear": "pass",
+          "missingLeaveCloseEventStaleGenerationAndLoggedOutSessionReceiveNoSnapshotAndClose": "pass",
+          "pageSize2Backlog5HandlesCrossPageCloseDuplicateHintsAndBoundedReads": "pass",
+          "missingHeadGapRecoversCurrentQueuePermissionsPlayEpochAndProgressViaSnapshot": "pass",
+          "missingMiddleGapDeliversContinuousPrefixThenRecoversViaSnapshot": "pass"
+        }
+      },
+      "RoomSlowSocketIsolationTest": {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "permanentlyBlockedWriteTimesOutReclaimsResourcesAndFreesWorker": "pass",
+          "deleteRoomDeliversDeletedNoticeBeforeCloseForNormalPeerAndForceClosesSlowPeer": "pass",
+          "leaveInvalidatesOldGenerationDropsQueuedBusinessFramesAndProtectsNewSocket": "pass",
+          "globalPendingBudgetCapsTotalBacklogAcrossConnectionsAndReclaims": "pass",
+          "slowSocketDoesNotBlockHeartbeatNormalPeerOrSpectatorRoom": "pass",
+          "multipleSlowConnectionsDoNotStarveNormalPeer": "pass",
+          "byteBudgetAllowsLegalLargeSnapshotAndRejectsOversizedSlowBacklog": "pass",
+          "duplicateHintsDoNotReenqueueAndSendFailureDoesNotAdvanceDeliveredSeq": "pass",
+          "executorSaturationNeverFallsBackToCallerThreadSynchronously": "pass",
+          "perConnectionQueueOverflowDetachesSlowClientAndReclaimsResources": "pass"
+        }
+      },
+      "RoomStaleMemberEvictionTest": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "eventWriteFailureRollsBackEvictionOwnerVotesDjVersionAndNotices": "pass",
+          "fullRoomReturnsR0001BeforeHeartbeatThenTwoInstancesRaceForSingleVacatedSeat": "pass",
+          "controllableClockVerifiesBeforeExactAndAfterTimeoutBoundaryAndNoEventsOnPureRefresh": "pass",
+          "multipleEvictionsCloseEveryStaleSocketAndHandoverTempOwnerOnce": "pass",
+          "persistentRoomRetainsOwnerAfterEvictionAndOldCloseDoesNotCloseReenteredSocket": "pass",
+          "concurrentRenewalVsEvictionIsStrictlySerializedByRoomLock": "pass",
+          "renewalAndEvictionRaceRespectsTransactionOrder": "pass",
+          "evictionRemovesStaleVotesInvalidatesInFlightDjAndOwnerEvictionDisablesDj": "pass"
+        }
+      }
+    },
+    "joint/repeat1": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "joint/repeat2": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 1,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "error",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "joint/repeat3": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "joint/pgonly": {
+      "RoomConsistencyAuditIT": {
+        "tests": 25,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "boundedNoticeSnapshotDoesNotLoseRecentEntries": "pass",
+          "reclaimedLeaseRejectsOldPause": "pass",
+          "manualWriteRollsBackOnEventFailure": "pass",
+          "manualAddSurvivesAgentReadWriteWindow": "pass",
+          "secondRecommendationCacheReflectsCommittedVotes": "pass",
+          "cancelAndConfirmCannotBothWin": "pass",
+          "generationChangeRejectsOldPause": "pass",
+          "wsRetryDoesNotAppendTwice": "pass",
+          "receiptCannotReportSuccessForAnotherPlan": "pass",
+          "historicalLeaveDoesNotCloseNewSubscription": "pass",
+          "agentWriteRollsBackOnEventFailure": "pass",
+          "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount": "pass",
+          "importPermissionAloneCannotGrantManualQueueWrite": "failure",
+          "differentRequestsForSameRecordingKeepDistinctItemIds": "pass",
+          "djAppendRollsBackOnEventFailure": "pass",
+          "changedEnterNicknameConflictsWithReceipt": "pass",
+          "djToggleRollsBackOnEventFailure": "pass",
+          "staleMembersDoNotOccupyLastSeatAfterHeartbeat": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand": "pass",
+          "sameRequestInParallelProducesOneRename": "pass",
+          "oldSocketCannotWriteAfterSameMemberReenters": "pass",
+          "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate": "pass",
+          "snapshotAndEventWatermarkDescribeSameQueue": "pass",
+          "staleAutoMustNotSkipNewTrackAtReusedIndex": "pass",
+          "importQueueChangesAreRecoverableByOtherNodes": "pass"
+        }
+      }
+    },
+    "joint/race": {
+      "NoBarrierIT": {
+        "tests": 20,
+        "failures": 1,
+        "errors": 2,
+        "skipped": 0,
+        "cases": {
+          "slowSocketDoesNotBlockNextRoomCommand()[1]#1": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[2]#2": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[3]#3": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[4]#4": "error",
+          "slowSocketDoesNotBlockNextRoomCommand()[5]#5": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[6]#6": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[7]#7": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[8]#8": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[9]#9": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[10]#10": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[11]#11": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[12]#12": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[13]#13": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[14]#14": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[15]#15": "error",
+          "slowSocketDoesNotBlockNextRoomCommand()[16]#16": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[17]#17": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[18]#18": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[19]#19": "failure",
+          "slowSocketDoesNotBlockNextRoomCommand()[20]#20": "pass"
+        }
+      },
+      "ReadyBarrierIT": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "slowSocketDoesNotBlockNextRoomCommand()[1]#1": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[2]#2": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[3]#3": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[4]#4": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[5]#5": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[6]#6": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[7]#7": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[8]#8": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[9]#9": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[10]#10": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[11]#11": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[12]#12": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[13]#13": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[14]#14": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[15]#15": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[16]#16": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[17]#17": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[18]#18": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[19]#19": "pass",
+          "slowSocketDoesNotBlockNextRoomCommand()[20]#20": "pass"
+        }
+      }
+    },
+    "joint/boundary": {
+      "Room06cReviewIT": {
+        "tests": 6,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "saturatedCloserMustNotDropLastClose": "failure",
+          "transientSnapshotFailureMustRecoverOrDisconnectEveryAffectedPeer": "failure",
+          "heartbeatWaitingAcrossTimeoutMustUseTheLockedTime": "failure",
+          "controlBothPeersCatchUpWithoutReadFailure": "pass",
+          "deletionDuringResyncMustCloseTheResyncingPeerToo": "failure",
+          "timeoutMustRestoreWriterCapacityEvenIfTransportIgnoresInterruptAndClose": "failure"
+        }
+      }
+    },
+    "joint/boundarypg": {
+      "Room06cReviewIT": {
+        "tests": 6,
+        "failures": 5,
+        "errors": 0,
+        "skipped": 0,
+        "cases": {
+          "saturatedCloserMustNotDropLastClose": "failure",
+          "transientSnapshotFailureMustRecoverOrDisconnectEveryAffectedPeer": "failure",
+          "heartbeatWaitingAcrossTimeoutMustUseTheLockedTime": "failure",
+          "controlBothPeersCatchUpWithoutReadFailure": "pass",
+          "deletionDuringResyncMustCloseTheResyncingPeerToo": "failure",
+          "timeoutMustRestoreWriterCapacityEvenIfTransportIgnoresInterruptAndClose": "failure"
+        }
+      }
+    }
+  },
+  "exits": {
+    "base": {
+      "audit": 1,
+      "pg": 1
+    },
+    "candidate": {
+      "verify": 0,
+      "audit": 1,
+      "pg": 1,
+      "boundary": 1,
+      "boundarypg": 1,
+      "run-java": 0,
+      "run-java-01b": 0,
+      "run-java-01c": 1,
+      "verify-03-dual-instance": 0,
+      "install": 0,
+      "policy": 0,
+      "build": 0
+    },
+    "joint": {
+      "verify": 0,
+      "audit": 1,
+      "pg": 1,
+      "repeat1": 1,
+      "repeat2": 1,
+      "repeat3": 1,
+      "pgonly": 1,
+      "race": 1,
+      "boundary": 1,
+      "boundarypg": 1,
+      "run-java": 0,
+      "run-java-01b": 0,
+      "run-java-01c": 1,
+      "verify-03-dual-instance": 0,
+      "benchmarks/rooms/run-java-01c-epoch": 0,
+      "benchmarks/catalog/verify-02a": 0,
+      "benchmarks/catalog/verify-02b": 0,
+      "benchmarks/rooms/audit-playback": 0,
+      "evals/agent/run-eval": 0,
+      "evals/recommend/run-eval": 0,
+      "evals/dj/run-eval": 0,
+      "benchmarks/rooms/verify-06b-dual-browser": 0,
+      "empty-refill": 1,
+      "live-revoke": 1,
+      "install": 0,
+      "policy": 0,
+      "build": 0
+    },
+    "browser": {
+      "browser": 1,
+      "long": 1
+    },
+    "standaloneBoundary": {
+      "h2": 1,
+      "wrapper": 1,
+      "pg": 1
+    }
+  },
+  "treeHashScope": "backend/src, pom, mvnw.cmd and wrapper properties, src, public, evals, recommendation, tsconfig*.json, package.json, pnpm-lock.yaml, vite.config.ts and index.html. Excludes temporary probe ITs. SHA256 of sorted path:sha256 plus LF, UTF-8.",
+  "inputTreeSha256": {
+    "candidate": {
+      "files": 229,
+      "hash": "5b3dc404df9a1762cc5b5e49557b09869a9c0c5f59d7526495343c6dbce3c314"
+    },
+    "original": {
+      "files": 223,
+      "hash": "cceaa0b1c99df9d390d7df6e4d7e80cebbd9052d4cb2b813f6a0857eb4be9d7c"
+    },
+    "joint": {
+      "files": 231,
+      "hash": "1755e2c1706ddee3ef7d344b4c80b2bb25d1a5bb74556592fc254ae7aff4c296"
+    }
+  },
+  "browserProbe": [
+    {
+      "waitAfterFailureMs": 3500,
+      "before timeout": {
+        "switchedMs": 1301,
+        "before": {
+          "opened": 1,
+          "closed": [],
+          "indexes": [
+            [
+              1,
+              0
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND"
+          ],
+          "heartbeat": [],
+          "rejected": []
+        }
+      },
+      "recovery": {
+        "after": {
+          "opened": 2,
+          "closed": [
+            [
+              1,
+              4008,
+              "SEND_TIMEOUT"
+            ]
+          ],
+          "indexes": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND",
+            "FIRST_SEND"
+          ],
+          "heartbeat": [
+            "0000"
+          ],
+          "rejected": []
+        },
+        "recovered": {
+          "alice": 4.302,
+          "bob": 4,
+          "delta": 0.3019999999999996
+        },
+        "ms": 624
+      },
+      "one network error": {
+        "failed": {
+          "opened": 2,
+          "closed": [
+            [
+              1,
+              4008,
+              "SEND_TIMEOUT"
+            ],
+            [
+              2,
+              4008,
+              "probe"
+            ]
+          ],
+          "indexes": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND",
+            "FIRST_SEND"
+          ],
+          "heartbeat": [
+            "0000",
+            "offline"
+          ],
+          "rejected": [
+            "TypeError: temporary offline"
+          ]
+        },
+        "banner": [
+          "连接拥塞已断开，正在重连同步最新状态（第 1/5 次）…"
+        ]
+      }
+    },
+    {
+      "waitAfterFailureMs": 17500,
+      "before timeout": {
+        "switchedMs": 1482,
+        "before": {
+          "opened": 1,
+          "closed": [],
+          "indexes": [
+            [
+              1,
+              0
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND"
+          ],
+          "heartbeat": [],
+          "rejected": []
+        }
+      },
+      "recovery": {
+        "after": {
+          "opened": 2,
+          "closed": [
+            [
+              1,
+              4008,
+              "SEND_TIMEOUT"
+            ]
+          ],
+          "indexes": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND",
+            "FIRST_SEND"
+          ],
+          "heartbeat": [
+            "0000"
+          ],
+          "rejected": []
+        },
+        "recovered": {
+          "alice": 4.061,
+          "bob": 4,
+          "delta": 0.06099999999999994
+        },
+        "ms": 575
+      },
+      "one network error": {
+        "failed": {
+          "opened": 2,
+          "closed": [
+            [
+              1,
+              4008,
+              "SEND_TIMEOUT"
+            ],
+            [
+              2,
+              4008,
+              "probe"
+            ]
+          ],
+          "indexes": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "sent": [
+            "FIRST_SEND",
+            "FIRST_SEND"
+          ],
+          "heartbeat": [
+            "0000",
+            "offline",
+            "0000"
+          ],
+          "rejected": [
+            "TypeError: temporary offline"
+          ]
+        },
+        "banner": [
+          "连接拥塞已断开，正在重连同步最新状态（第 1/5 次）…"
+        ]
+      }
+    }
+  ],
+  "jointBrowser": {
+    "normal": 7,
+    "liveRevoke": {
+      "ticketStatus": 403,
+      "ownerTime": [
+        1.456,
+        4.989
+      ],
+      "ownerPaused": false,
+      "ownerBanner": false,
+      "uploaderTime": [
+        1.221,
+        4.754
+      ],
+      "uploaderPaused": false,
+      "sameTrack": true
+    },
+    "emptyRefill": [
+      {
+        "title": "public-init.wav",
+        "source": "removed"
+      },
+      {
+        "title": "public-init.wav",
+        "source": "removed"
+      }
+    ]
+  },
+  "dualInstance": {
+    "candidate": {
+      "rooms": 20,
+      "renamesPerRoom": 50,
+      "total": 1000,
+      "delivered": 1000,
+      "lost": 0,
+      "duplicates": 0,
+      "unauthorizedAccepted": 0,
+      "p50": 16.75,
+      "p95": 27.17,
+      "p99": 39.15,
+      "max": 56.97,
+      "totalMs": 1072.5,
+      "pass": true
+    },
+    "joint": {
+      "rooms": 20,
+      "renamesPerRoom": 50,
+      "total": 1000,
+      "delivered": 1000,
+      "lost": 0,
+      "duplicates": 0,
+      "unauthorizedAccepted": 0,
+      "p50": 23.42,
+      "p95": 44.94,
+      "p99": 69.53,
+      "max": 99.09,
+      "totalMs": 1487,
+      "pass": true
+    },
+    "jointRestart": {
+      "restartMs": 5130,
+      "afterHealthMs": 264
+    },
+    "broker": "RESP2 simulator"
+  },
+  "jointPerformance": {
+    "recommendHot": {
+      "rounds": 5,
+      "requestsPerRound": 20,
+      "totalHotRequests": 100,
+      "cacheHits": 100,
+      "roundP95s": [
+        5.68,
+        8.45,
+        4.23,
+        3.95,
+        3.4
+      ],
+      "p50": 3.42,
+      "p95": 5.43,
+      "max": 9.46,
+      "thresholdP95Ms": 300
+    },
+    "dj": {
+      "rounds": 5,
+      "skipsPerModePerRound": 20,
+      "totalLostManual": 0,
+      "djOffP95Ms": {
+        "values": [
+          15.96,
+          15.98,
+          15.92,
+          16.04,
+          15.95
+        ],
+        "median": 15.96
+      },
+      "djOnP95Ms": {
+        "values": [
+          16.06,
+          16.06,
+          16.05,
+          16,
+          16.09
+        ],
+        "median": 16.06
+      },
+      "p95Ratio": 1.006,
+      "thresholdRatioMax": 1.2,
+      "rawRounds": [
+        {
+          "round": 1,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.38,
+              "p95": 15.96,
+              "max": 16.09
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.56,
+              "p95": 16.06,
+              "max": 16.16
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "order": "DJ_ON_FIRST",
+          "results": [
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.26,
+              "p95": 16.06,
+              "max": 30.4
+            },
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.39,
+              "p95": 15.98,
+              "max": 16.04
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.26,
+              "p95": 15.92,
+              "max": 16.03
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.52,
+              "p95": 16.05,
+              "max": 16.21
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "order": "DJ_ON_FIRST",
+          "results": [
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.3,
+              "p95": 16,
+              "max": 16.04
+            },
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.51,
+              "p95": 16.04,
+              "max": 16.11
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.38,
+              "p95": 15.95,
+              "max": 16.03
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.57,
+              "p95": 16.09,
+              "max": 16.16
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -41,6 +41,16 @@ export const env = {
   tempRoomDeleteAfterEmptyMs: readNumber("TEMP_ROOM_DELETE_AFTER_EMPTY_MS", 60 * 60 * 1000),
   qqMusicCookie: readString("QQ_MUSIC_COOKIE", ""),
   qqMusicCookieFile: readString("QQ_MUSIC_COOKIE_FILE", "./data/qq-music-cookie.txt"),
+  neteaseOpenApi: {
+    enabled: readString("NETEASE_OPENAPI_ENABLED", "false"),
+    baseUrl: readString("NETEASE_OPENAPI_BASE_URL", "https://openncm.music.163.com"),
+    timeoutMs: readNumber("NETEASE_OPENAPI_TIMEOUT_MS", 8000),
+    appId: readOptionalString("NETEASE_OPENAPI_APP_ID"),
+    appSecret: readOptionalString("NETEASE_OPENAPI_APP_SECRET"),
+    publicKey: readOptionalString("NETEASE_OPENAPI_PUBLIC_KEY"),
+    privateKey: readOptionalString("NETEASE_OPENAPI_PRIVATE_KEY"),
+    deviceId: readOptionalString("NETEASE_OPENAPI_DEVICE_ID")
+  },
   ximalaya: {
     appKey: readString("XIMALAYA_APP_KEY", ""),
     appSecret: readString("XIMALAYA_APP_SECRET", ""),

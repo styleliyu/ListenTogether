@@ -1,9 +1,11 @@
-# 一起听
+# 一起听 AllCanListen
 
 一个适合个人自部署的实时同步听歌 Web 应用。创建房间后分享链接或二维码，就可以和朋友同步播放音乐、播客和本地音频。
 
-- 线上示例：[https://podcast.still-fantasy.com/](https://podcast.still-fantasy.com/)
-- 当前仓库：[styleliyu/podcast-together-personal-](https://github.com/styleliyu/podcast-together-personal-.git)
+本分支（`codex/portfolio-20261215`）为完整工程快照，包含 React 房间界面、Java 21 房间与授权服务、智能点歌、群体推荐、AI DJ 以及双库/双节点/双浏览器自动化验证（`main` 分支保留既有 Node.js 生产部署路径）。了解产品与架构请看[项目总指导](docs/PROJECT.md)、[本轮需求](docs/PRD.md)、[系统设计](docs/DESIGN.md)与[文档导航](docs/README.md)。
+
+- 当前快照分支：[styleliyu/ListenTogether · codex/portfolio-20261215](https://github.com/styleliyu/ListenTogether/tree/codex/portfolio-20261215)
+- 核心模块与验证：[Java 房间服务](backend/) · [React 房间界面](src/pages/RoomPage/) · [智能点歌与 AI DJ](backend/src/main/java/com/allcanlisten/agent/) · [群体推荐](backend/src/main/java/com/allcanlisten/recommend/) · [双浏览器验证](benchmarks/rooms/verify-06b-dual-browser.mjs) · [联合验收报告](docs/evidence/2026-12-15-06bc-joint-repair.md)
 - 原项目：[yenche123/podcast-together](https://github.com/yenche123/podcast-together)
 
 ## 功能

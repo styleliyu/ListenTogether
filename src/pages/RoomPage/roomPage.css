@@ -2354,3 +2354,225 @@
     transition: none;
   }
 }
+
+
+/* Stage 04 Music Agent entry & Action Preview Card */
+.room-chat__modes {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.room-chat__mode-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.room-chat__mode-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  font-weight: 600;
+}
+
+.room-agent__status {
+  margin: 8px 0 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+
+.room-agent__card {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+}
+
+.room-agent__card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.room-agent__note,
+.room-agent__warn {
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 196, 87, 0.12);
+}
+
+.room-agent__ops {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.room-agent__ops li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-agent__tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.room-agent__tag_add { background: rgba(74, 222, 128, 0.18); }
+.room-agent__tag_remove { background: rgba(248, 113, 113, 0.22); }
+.room-agent__tag_keep { background: rgba(148, 163, 184, 0.22); }
+
+.room-agent__reason {
+  opacity: 0.78;
+}
+
+.room-agent__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.room-dj {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border, rgba(127, 127, 127, .2));
+  background: var(--panel-sub-bg, rgba(255, 255, 255, .04));
+  font-size: 13px;
+}
+
+.room-dj__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.room-dj__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.room-dj__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, .6);
+  flex-shrink: 0;
+}
+
+.room-dj__dot_on { background: #22c55e; }
+.room-dj__dot_paused { background: #f59e0b; }
+
+.room-dj__msg,
+.room-dj__readonly {
+  color: var(--muted-text, var(--note-color));
+  font-size: 12px;
+}
+
+.room-dj__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-dj__btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border, rgba(127, 127, 127, .28));
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.room-dj__btn_stop {
+  border-color: rgba(248, 113, 113, .5);
+  color: var(--danger-color, #f87171);
+}
+
+.room-dj__btn_voted {
+  border-color: var(--accent-color, #4ade80);
+}
+
+.room-dj__feedback,
+.room-vote__notice {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, .12);
+  font-size: 12px;
+}
+
+.room-vote {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border, rgba(127, 127, 127, .18));
+}
+
+.room-vote__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted-text, var(--note-color));
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.room-vote__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-vote__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, .06);
+}
+
+.room-vote__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-vote__title {
+  font-weight: 600;
+}
+
+.room-vote__reason,
+.room-vote__empty {
+  color: var(--muted-text, var(--note-color));
+  font-size: 12px;
+}

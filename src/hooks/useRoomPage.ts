@@ -16,6 +16,11 @@ import {
   enterResToErrState,
   type RoomStatusClassification,
 } from "./roomPageHelpers"
+import { createFollowSyncGuard } from "./followSyncGuard"
+import {
+  createWsReconnectController,
+  DEFAULT_SNAPSHOT_TIMEOUT_MS,
+} from "./wsReconnectPolicy"
 import ptUtil from "../utils/pt-util"
 import time from "../utils/time"
 import util from "../utils/util"
@@ -30,8 +35,18 @@ import {
   requestSetRoomPermissions,
   requestTransferOwner,
 } from "../services/roomRequest"
+import { ensureServerToken } from "../services/session"
+import {
+  extractControlledRecordingId,
+  extractDirectAudioUrl,
+  hasPlayableTrackReference,
+  resolvePersonalPlaybackSource,
+  verifyPersonalPlaybackAccess,
+  type ResolvedPlaybackSource,
+} from "../services/playback"
 import { handleShowMoreBox, showParticipants } from "../utils/format"
 import type {
+  PageData,
   PlayMode,
   QueueItem,
   RevokeType,
@@ -45,6 +60,16 @@ const PAUSED_IDLE_LEAVE_TIMEOUT_SEC = 30 * 60
 const STALE_PLAYBACK_REPORT_SUPPRESS_MS = 2500
 const PENDING_REMOTE_CONFIRM_MS = 2500
 
+function getCurrentQueueItem(data: PageData): QueueItem | undefined {
+  const queue = data.queue
+  if (!queue) return undefined
+  if (queue.currentItemId) {
+    const byId = queue.items.find(item => item.id === queue.currentItemId)
+    if (byId) return byId
+  }
+  return queue.items[queue.currentIndex]
+}
+
 export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const { roomId = "" } = useParams()
   const navigate = useNavigate()
@@ -57,6 +82,12 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const nickNameRef = useRef("")
   const localIdRef = useRef("")
   const guestIdRef = useRef("")
+  const memberGenerationRef = useRef<number>(0)
+  const playEpochRef = useRef<number>(1)
+  const playbackResolveTokenRef = useRef<number>(0)
+  const playbackAbortRef = useRef<AbortController | null>(null)
+  const accessCheckTokenRef = useRef<number>(0)
+  const accessCheckAbortRef = useRef<AbortController | null>(null)
   const latestStatusRef = useRef<RoomStatus | null>(null)
   const timeoutCollectRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const heartbeatNumRef = useRef(0)
@@ -66,12 +97,23 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const lastOperateLocalStampRef = useRef(0)
   const lastNewStatusFromWsStampRef = useRef(0)
   const lastHeartbeatStampRef = useRef(0)
-  const lastReconnectWsRef = useRef(0)
   const suppressLocalPlaybackReportUntilRef = useRef(0)
   const queueActionLockUntilRef = useRef(0)
   const playlistImportPanelTouchedRef = useRef(false)
   const pendingPlayModeRef = useRef<{ value: PlayMode; until: number } | null>(null)
   const pendingPlaybackRateRef = useRef<{ value: number; until: number } | null>(null)
+  const followGuardRef = useRef(createFollowSyncGuard())
+  const wsReconnectRef = useRef<ReturnType<typeof createWsReconnectController> | null>(null)
+  if (!wsReconnectRef.current) {
+    wsReconnectRef.current = createWsReconnectController({
+      onStatusChange: (status) => {
+        store.getState().patchPageData({
+          wsReconnectMessage: status.message,
+          wsManualRetryRequired: status.state === "manual_retry",
+        })
+      },
+    })
+  }
 
   const getPageData = useCallback(() => store.getState().pageData, [store])
   const {
@@ -80,6 +122,13 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     canImportPlaylist,
     showOperateFailed,
   } = useRoomPermissions(getPageData)
+
+  const nextWsReqId = useCallback((prefix: string): string => {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `${prefix}_${crypto.randomUUID()}`
+    }
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+  }, [])
 
   const sendWs = useCallback((obj: Record<string, any>): boolean => {
     return websocket.send({
@@ -108,11 +157,55 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     return time.getLocalTime() < suppressLocalPlaybackReportUntilRef.current
   }, [])
 
+  const abortPendingAccessCheck = useCallback(() => {
+    accessCheckTokenRef.current += 1
+    if (accessCheckAbortRef.current) {
+      accessCheckAbortRef.current.abort()
+      accessCheckAbortRef.current = null
+    }
+  }, [])
+
+  const abortPendingPlaybackResolve = useCallback(() => {
+    abortPendingAccessCheck()
+    playbackResolveTokenRef.current += 1
+    if (playbackAbortRef.current) {
+      playbackAbortRef.current.abort()
+      playbackAbortRef.current = null
+    }
+  }, [abortPendingAccessCheck])
+
+  const onPlaybackAuthLost = useCallback((reason = "当前曲目播放授权已失效，已暂停本机跟听") => {
+    abortPendingPlaybackResolve()
+    store.getState().patchPageData({
+      followingPaused: true,
+      followingPauseReason: reason,
+    })
+    followGuardRef.current.pauseForAuthLoss(reason, {
+      cancelPendingReport: () => {
+        if (timeoutCollectRef.current) {
+          clearTimeout(timeoutCollectRef.current)
+          timeoutCollectRef.current = null
+        }
+        suppressLocalPlaybackReport()
+      },
+      pauseLocalPlayer: () => {
+        audio.playStatusRef.current = "PAUSED"
+        audio.pauseByRemote()
+        audio.destroyPlayer()
+      },
+    })
+  }, [abortPendingPlaybackResolve, audio, store, suppressLocalPlaybackReport])
+
   const classifyRoomStatus = useCallback((status: RoomStatus): RoomStatusClassification => {
     const data = store.getState().pageData
     const nextContent = status.content || data.content
     const nextQueue = status.queue || data.queue
-    const trackChanged = !isSamePlayingTrack(data.content, data.queue, nextContent, nextQueue)
+    const epochChanged = Boolean(
+      typeof status.playEpoch === "number"
+      && status.playEpoch > 0
+      && status.playEpoch !== playEpochRef.current,
+    )
+    const trackChanged = !isSamePlayingTrack(data.content, data.queue, nextContent, nextQueue) || epochChanged
     const nextSignature = buildPlaybackSignature(status, nextContent, nextQueue)
     const playbackStatusChanged = !hasAppliedInitialPlaybackStatusRef.current
       || trackChanged
@@ -120,51 +213,125 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     return { trackChanged, playbackStatusChanged }
   }, [store])
 
-  const createPlayer = useCallback(() => {
+  const createPlayer = useCallback((preResolved?: ResolvedPlaybackSource) => {
     const data = store.getState().pageData
     const content = data.content
-    if (!content?.audioUrl) return
+    const currentItem = getCurrentQueueItem(data)
+    if (!content || !hasPlayableTrackReference(content, currentItem, data.queue)) {
+      preResolved?.revoke()
+      abortPendingPlaybackResolve()
+      audio.playStatusRef.current = "PAUSED"
+      audio.destroyPlayer()
+      return
+    }
 
-    audio.createPlayer(content, {
-      durationchange: () => undefined,
-      pause: () => {
-        audio.playStatusRef.current = "PAUSED"
-        collectLatestStatus()
-      },
-      playing: () => {
-        pausedSecRef.current = 0
-        audio.playStatusRef.current = "PLAYING"
-        collectLatestStatus()
-      },
-      ratechange: () => {
-        pendingPlaybackRateRef.current = {
-          value: Number(audio.localPlaybackRateRef.current || 1),
-          until: time.getLocalTime() + PENDING_REMOTE_CONFIRM_MS,
+    abortPendingPlaybackResolve()
+    const resolveToken = ++playbackResolveTokenRef.current
+    const readyToken = audio.preparePlayer()
+    const boundEpoch = playEpochRef.current
+    const boundItemId = data.queue?.currentItemId || currentItem?.id || ""
+    const effectiveContent = currentItem
+      ? {
+          ...content,
+          title: currentItem.title || content.title,
+          imageUrl: currentItem.imageUrl || content.imageUrl,
+          seriesName: currentItem.artist || content.seriesName,
+          audioUrl: currentItem.audioUrl || "",
+          recordingId: currentItem.recordingId || undefined,
         }
-        collectLatestStatus()
-      },
-      seeked: () => collectLatestStatus(),
-      ended: () => {
-        if (!store.getState().pageData.queue) return
-        suppressLocalPlaybackReport()
-        sendAdvanceQueue("auto")
-      },
-      prev: () => onQueueAdvance("prev"),
-      next: () => onQueueAdvance("next"),
-    }, (target) => {
-      if (store.getState().pageData.amIOwner || !target) return true
-      const restricted = ["play_or_pause", "forward", "backward", "speed", "seek"].includes(target)
-      if (restricted && !canControlPlayback()) {
-        showOperateFailed("房主已关闭普通成员播放控制权限。")
-        return false
+      : content
+
+    const mountPlayer = (resolved: ResolvedPlaybackSource) => {
+      if (resolveToken !== playbackResolveTokenRef.current) {
+        resolved.revoke()
+        audio.cancelLoading(readyToken)
+        return
       }
-      return true
+      if (!resolved.ok || !resolved.src) {
+        resolved.revoke()
+        audio.cancelLoading(readyToken)
+        if (!resolved.aborted && resolved.authLost) {
+          onPlaybackAuthLost(resolved.reason || "当前曲目播放授权已失效，已暂停本机跟听")
+        }
+        return
+      }
+
+      audio.createPlayer(effectiveContent, {
+        durationchange: () => undefined,
+        pause: () => {
+          if (boundEpoch !== playEpochRef.current) return
+          audio.playStatusRef.current = "PAUSED"
+          collectLatestStatus(boundEpoch, boundItemId)
+        },
+        playing: () => {
+          if (boundEpoch !== playEpochRef.current) return
+          pausedSecRef.current = 0
+          audio.playStatusRef.current = "PLAYING"
+          collectLatestStatus(boundEpoch, boundItemId)
+        },
+        ratechange: () => {
+          if (boundEpoch !== playEpochRef.current) return
+          pendingPlaybackRateRef.current = {
+            value: Number(audio.localPlaybackRateRef.current || 1),
+            until: time.getLocalTime() + PENDING_REMOTE_CONFIRM_MS,
+          }
+          collectLatestStatus(boundEpoch, boundItemId)
+        },
+        seeked: () => {
+          if (boundEpoch !== playEpochRef.current) return
+          collectLatestStatus(boundEpoch, boundItemId)
+        },
+        ended: () => {
+          if (boundEpoch !== playEpochRef.current) return
+          if (followGuardRef.current.shouldBlockLocalReport()) return
+          if (!store.getState().pageData.queue) return
+          suppressLocalPlaybackReport()
+          sendAdvanceQueue("auto", boundEpoch, boundItemId)
+        },
+        prev: () => onQueueAdvance("prev"),
+        next: () => onQueueAdvance("next"),
+      }, (target) => {
+        if (store.getState().pageData.amIOwner || !target) return true
+        const restricted = ["play_or_pause", "forward", "backward", "speed", "seek"].includes(target)
+        if (restricted && !canControlPlayback()) {
+          showOperateFailed("房主已关闭普通成员播放控制权限。")
+          return false
+        }
+        return true
+      }, resolved.src, resolved.revoke, readyToken)
+      audio.applyLocalPlaybackRate()
+    }
+
+    if (preResolved) {
+      mountPlayer(preResolved)
+      return
+    }
+
+    const controlledRecId = extractControlledRecordingId(content, currentItem, data.queue)
+    if (!controlledRecId) {
+      const directUrl = extractDirectAudioUrl(content, currentItem, data.queue)
+      mountPlayer({
+        ok: Boolean(directUrl),
+        src: directUrl,
+        controlled: false,
+        revoke: () => undefined,
+      })
+      return
+    }
+
+    const abort = new AbortController()
+    playbackAbortRef.current = abort
+    void resolvePersonalPlaybackSource(content, currentItem, abort.signal, data.queue).then((resolved) => {
+      if (playbackAbortRef.current === abort) playbackAbortRef.current = null
+      mountPlayer(resolved)
     })
-    audio.applyLocalPlaybackRate()
-  }, [audio, canControlPlayback, showOperateFailed, store, suppressLocalPlaybackReport])
+  }, [abortPendingPlaybackResolve, audio, canControlPlayback, onPlaybackAuthLost, showOperateFailed, store, suppressLocalPlaybackReport])
 
   const applyRoomStatus = useCallback((status: RoomStatus): RoomStatusClassification => {
     const classification = classifyRoomStatus(status)
+    if (typeof status.playEpoch === "number" && status.playEpoch > 0) {
+      playEpochRef.current = status.playEpoch
+    }
     const current = store.getState().pageData
     const patch: Partial<typeof current> = {}
     if (status.content) {
@@ -194,10 +361,15 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     if (classification.trackChanged) {
       suppressLocalPlaybackReport()
       audio.playStatusRef.current = "PAUSED"
-      createPlayer()
+      if (followGuardRef.current.shouldBlockLocalReport()) {
+        abortPendingPlaybackResolve()
+        audio.destroyPlayer()
+      } else {
+        createPlayer()
+      }
     }
     return classification
-  }, [audio.playStatusRef, classifyRoomStatus, createPlayer, store, suppressLocalPlaybackReport])
+  }, [abortPendingPlaybackResolve, audio, classifyRoomStatus, createPlayer, store, suppressLocalPlaybackReport])
 
   const applyRemotePlaybackRate = useCallback((speedRate: string) => {
     const remoteRate = Number(speedRate || 1)
@@ -222,10 +394,21 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     const data = store.getState().pageData
     if (!latestStatus || latestStatus.roomId !== data.roomId) return
 
+    const remoteTrackKey = latestStatus.currentItemId
+      || latestStatus.queue?.currentItemId
+      || latestStatus.content?.recordingId
+      || latestStatus.content?.audioUrl
+      || ""
+    followGuardRef.current.onRemoteTrackObserved(remoteTrackKey)
+
     const statusType = applyRoomStatus(latestStatus)
+    if (followGuardRef.current.shouldBlockLocalReport()) return
     if (!statusType.trackChanged && !statusType.playbackStatusChanged) return
 
-    await audio.waitReady()
+    const ready = await audio.waitReady()
+    if (!ready || followGuardRef.current.shouldBlockLocalReport()) return
+    if (latestStatusRef.current !== latestStatus) return
+
     hasAppliedInitialPlaybackStatusRef.current = true
     const player = audio.playerRef.current
     if (!player) return
@@ -243,10 +426,10 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     const diffToEnd = (audio.srcDurationRef.current * 1000) - latestStatus.contentStamp
     const shouldForcePlayAfterTrackChange = statusType.trackChanged && latestStatus.playStatus === "PLAYING"
     if (shouldForcePlayAfterTrackChange || latestStatus.playStatus !== audio.playStatusRef.current) {
-      if (!statusType.trackChanged && latestStatus.playStatus === "PLAYING" && diffToEnd < 1000) return
+      if (!statusType.trackChanged && latestStatus.playStatus === "PLAYING" && audio.srcDurationRef.current > 0 && diffToEnd < 1000) return
       if (latestStatus.playStatus === "PLAYING") {
         try {
-          audio.playByRemote()
+          await Promise.resolve(audio.playByRemote())
         }
         catch (err) {
           console.log("播放失败.....")
@@ -267,13 +450,56 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
 
   const handleWebSocketMessage = useCallback((msgRes: WsMsgRes) => {
     if (msgRes.responseType === "CONNECTED") {
-      sendWs({ operateType: "FIRST_SEND" })
+      const capturedRoomId = store.getState().pageData.roomId
+      const capturedWs = websocket.wsRef.current
+      void ensureServerToken().then((sessionToken) => {
+        if (websocket.wsRef.current !== capturedWs) return
+        if (store.getState().pageData.roomId !== capturedRoomId) return
+        sendWs({
+          operateType: "FIRST_SEND",
+          ...(sessionToken ? { sessionToken } : {}),
+          ...(memberGenerationRef.current ? { memberGeneration: memberGenerationRef.current } : {}),
+        })
+      }).catch(() => undefined)
       return
     }
     if (msgRes.responseType === "NEW_STATUS" && msgRes.roomStatus) {
+      if (msgRes.roomStatus.roomId === store.getState().pageData.roomId) {
+        wsReconnectRef.current?.onSyncRecovered()
+      }
       lastNewStatusFromWsStampRef.current = time.getLocalTime()
       latestStatusRef.current = msgRes.roomStatus
       void receiveNewStatus("ws")
+      return
+    }
+    if (msgRes.responseType === "PLAYBACK_ACCESS_CHANGED" && msgRes.playbackAccessChanged) {
+      const change = msgRes.playbackAccessChanged
+      const data = store.getState().pageData
+      if (!change.recordingId || change.roomId !== data.roomId) return
+      if (followGuardRef.current.shouldBlockLocalReport()) return
+      const currentItem = getCurrentQueueItem(data)
+      const currentRecId = extractControlledRecordingId(data.content, currentItem, data.queue)
+      if (!currentRecId || currentRecId !== change.recordingId) return
+      if (typeof change.playEpoch === "number" && change.playEpoch > 0 && change.playEpoch !== playEpochRef.current) {
+        return
+      }
+      const capturedRoomId = data.roomId
+      const capturedEpoch = playEpochRef.current
+      const capturedRecId = currentRecId
+      abortPendingAccessCheck()
+      const abort = new AbortController()
+      accessCheckAbortRef.current = abort
+      const checkToken = ++accessCheckTokenRef.current
+      void verifyPersonalPlaybackAccess(capturedRecId, abort.signal).then((check) => {
+        if (accessCheckAbortRef.current === abort) accessCheckAbortRef.current = null
+        if (check.aborted || checkToken !== accessCheckTokenRef.current) return
+        if (check.ok || check.networkError || !check.authLost) return
+        const latestData = store.getState().pageData
+        if (latestData.roomId !== capturedRoomId || playEpochRef.current !== capturedEpoch) return
+        const latestItem = getCurrentQueueItem(latestData)
+        if (extractControlledRecordingId(latestData.content, latestItem, latestData.queue) !== capturedRecId) return
+        onPlaybackAuthLost(check.reason || "当前曲目播放授权已失效，已暂停本机跟听")
+      })
       return
     }
     if (msgRes.responseType === "ROOM_INFO") {
@@ -281,12 +507,17 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       const data = store.getState().pageData
       if (!info || info.roomId !== data.roomId) return
       if (info.deleted) {
+        wsReconnectRef.current?.markRoomDeleted()
         store.getState().setPageState(12)
         leaveRoom(false)
         return
       }
-      store.getState().patchPageData({ roomName: info.roomName || "" })
-      store.getState().applyPermissions(info.permissions, info.everyoneCanOperatePlayer)
+      if (typeof info.roomName === "string") {
+        store.getState().patchPageData({ roomName: info.roomName })
+      }
+      if (info.permissions || info.everyoneCanOperatePlayer) {
+        store.getState().applyPermissions(info.permissions, info.everyoneCanOperatePlayer)
+      }
       store.getState().applyOwnerGuestId(info.ownerGuestId, guestIdRef.current)
       return
     }
@@ -328,30 +559,131 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       }
       showOperateFailed(error.message || "你没有权限执行这个操作。")
     }
-  }, [receiveNewStatus, sendWs, showOperateFailed, store])
+  }, [abortPendingAccessCheck, onPlaybackAuthLost, receiveNewStatus, sendWs, showOperateFailed, store, websocket])
 
-  const connectWebSocket = useCallback(() => {
-    websocket.connect({
+  const reconnectWithIdentityRef = useRef<() => Promise<void>>(async () => undefined)
+
+  const connectWebSocket = useCallback((expectedGeneration?: number) => {
+    const controller = wsReconnectRef.current
+    const capturedRoomId = store.getState().pageData.roomId
+    if (!capturedRoomId || store.getState().pageData.state !== 3) return
+    if (controller && typeof expectedGeneration === "number" && !controller.isCurrentGeneration(expectedGeneration)) {
+      return
+    }
+    controller?.cancelTimer()
+    const triggerReconnect = () => {
+      void reconnectWithIdentityRef.current()
+    }
+    const ws = websocket.connect({
       onMessage: handleWebSocketMessage,
       onClose: (event) => {
-        const now = time.getLocalTime()
-        if (event.code === 1006 && lastReconnectWsRef.current + 5000 <= now) {
-          lastReconnectWsRef.current = now
-          lastHeartbeatStampRef.current = now
-          connectWebSocket()
+        if (!controller) return
+        if (store.getState().pageData.roomId !== capturedRoomId) return
+        const decision = controller.handleClose(
+          { code: event.code, reason: event.reason },
+          triggerReconnect,
+        )
+        if (decision.reason === "auth_invalid") {
+          store.getState().setPageState(14)
         }
       },
     })
-  }, [handleWebSocketMessage, websocket])
+    if (!ws) {
+      controller?.handleReconnectFailure("connect_error", triggerReconnect, expectedGeneration)
+      return
+    }
+    controller?.beginAwaitingSnapshot(DEFAULT_SNAPSHOT_TIMEOUT_MS, () => {
+      if (websocket.wsRef.current !== ws) return
+      if (store.getState().pageData.roomId !== capturedRoomId || store.getState().pageData.state !== 3) return
+      websocket.close(4008, "SNAPSHOT_TIMEOUT")
+      controller.handleReconnectFailure("snapshot_timeout", triggerReconnect)
+    }, expectedGeneration)
+  }, [handleWebSocketMessage, store, websocket])
+
+  const reconnectWithVerifiedIdentity = useCallback(async () => {
+    const controller = wsReconnectRef.current
+    if (!controller) return
+    const data = store.getState().pageData
+    if (!data.roomId || data.state !== 3) return
+    const capturedRoomId = data.roomId
+    const capturedGen = controller.getGeneration()
+    const isStillCurrent = () =>
+      controller.isCurrentGeneration(capturedGen)
+      && store.getState().pageData.roomId === capturedRoomId
+      && store.getState().pageData.state === 3
+    const retryLater = (kind: "network" | "invalid_response" | "connect_error" | "snapshot_timeout") => {
+      if (!isStillCurrent()) return
+      controller.handleReconnectFailure(kind, () => {
+        void reconnectWithIdentityRef.current()
+      }, capturedGen)
+    }
+
+    lastHeartbeatStampRef.current = time.getLocalTime()
+    let res: Awaited<ReturnType<typeof requestHeartbeat>>
+    try {
+      res = await requestHeartbeat(capturedRoomId, nickNameRef.current, memberGenerationRef.current)
+    } catch {
+      retryLater("network")
+      return
+    }
+    if (!isStillCurrent()) return
+    if (!res || typeof res.code !== "string") {
+      retryLater("invalid_response")
+      return
+    }
+    if (res.code === "E4004") {
+      controller.markRoomDeleted()
+      store.getState().setPageState(12)
+      return
+    }
+    if (res.code === "E4006") {
+      controller.markRoomDeleted()
+      store.getState().setPageState(11)
+      return
+    }
+    if (res.code === "E4003") {
+      controller.markAuthInvalid()
+      store.getState().setPageState(14)
+      return
+    }
+    if (res.code !== "0000") {
+      retryLater("invalid_response")
+      return
+    }
+    if (res.data) {
+      store.getState().setParticipants(showParticipants(res.data.participants, guestIdRef.current))
+      store.getState().applyRoomMeta(res.data, guestIdRef.current)
+    }
+    try {
+      await ensureServerToken()
+    } catch {
+      retryLater("network")
+      return
+    }
+    if (!isStillCurrent()) return
+    connectWebSocket(capturedGen)
+  }, [connectWebSocket, store])
+
+  reconnectWithIdentityRef.current = reconnectWithVerifiedIdentity
+
+  const onManualReconnectWs = useCallback(() => {
+    wsReconnectRef.current?.triggerManualRetry(() => {
+      void reconnectWithIdentityRef.current()
+    })
+  }, [])
 
   const enterRoom = useCallback(async () => {
+    abortPendingPlaybackResolve()
     store.getState().reset()
     store.getState().setRoomId(roomId)
     store.getState().setPageState(1)
     pausedSecRef.current = 0
     heartbeatNumRef.current = 0
+    playEpochRef.current = 1
     hasAppliedInitialPlaybackStatusRef.current = false
     lastAppliedPlaybackSignatureRef.current = ""
+    followGuardRef.current.reset()
+    wsReconnectRef.current?.resetForEnter()
 
     const userData = ptUtil.getUserData()
     nickNameRef.current = userData.nickName || ""
@@ -367,12 +699,33 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
 
     const roRes = res.data
     guestIdRef.current = roRes.guestId || ""
+    memberGenerationRef.current = roRes.memberGeneration || 0
+    playEpochRef.current = roRes.playEpoch || 1
+    latestStatusRef.current = {
+      roomId: roRes.roomId,
+      roomName: roRes.roomName,
+      content: roRes.content,
+      playStatus: roRes.playStatus,
+      speedRate: roRes.speedRate,
+      operator: roRes.operator,
+      contentStamp: roRes.contentStamp,
+      operateStamp: roRes.operateStamp,
+      playEpoch: roRes.playEpoch,
+      queue: roRes.queue,
+      currentIndex: roRes.currentIndex,
+      currentItemId: roRes.currentItemId,
+      playMode: roRes.playMode,
+      everyoneCanOperatePlayer: roRes.everyoneCanOperatePlayer,
+      permissions: roRes.permissions,
+    }
     store.getState().patchPageData({
       state: 3,
       content: roRes.content,
       queue: roRes.queue,
       participants: showParticipants(roRes.participants, guestIdRef.current),
       showMoreBox: handleShowMoreBox(roRes.content),
+      followingPaused: false,
+      followingPauseReason: "",
     })
     store.getState().applyRoomMeta(roRes, guestIdRef.current)
     const initPlayerAndConnect = (attempt = 0) => {
@@ -386,16 +739,21 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       startHeartbeat()
     }
     window.setTimeout(() => initPlayerAndConnect(), 0)
-  }, [connectWebSocket, createPlayer, roomId, store])
+  }, [abortPendingPlaybackResolve, connectWebSocket, createPlayer, roomId, store])
 
   const leaveRoom = useCallback(async (sendLeave = true) => {
+    wsReconnectRef.current?.markManualLeave()
     heartbeat.stop()
-    websocket.close()
+    websocket.close(1000, "CLIENT_LEAVE")
+    abortPendingPlaybackResolve()
     audio.destroyPlayer()
+    const generation = memberGenerationRef.current
+    memberGenerationRef.current = 0
+    playEpochRef.current = 1
     if (sendLeave && store.getState().pageData.roomId && nickNameRef.current) {
-      await requestLeave(store.getState().pageData.roomId, nickNameRef.current)
+      await requestLeave(store.getState().pageData.roomId, nickNameRef.current, generation)
     }
-  }, [audio, heartbeat, store, websocket])
+  }, [abortPendingPlaybackResolve, audio, heartbeat, store, websocket])
 
   const startHeartbeat = useCallback(() => {
     heartbeat.start(async () => {
@@ -425,8 +783,13 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       }
 
       const data = store.getState().pageData
-      const res = await requestHeartbeat(data.roomId, nickNameRef.current)
-      if (!res) return
+      let res: Awaited<ReturnType<typeof requestHeartbeat>>
+      try {
+        res = await requestHeartbeat(data.roomId, nickNameRef.current, memberGenerationRef.current)
+      } catch {
+        return
+      }
+      if (!res || store.getState().pageData.roomId !== data.roomId) return
       if (res.code === "0000" && res.data) {
         const roRes = res.data
         store.getState().setParticipants(showParticipants(roRes.participants, guestIdRef.current))
@@ -443,6 +806,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
             operator: roRes.operator,
             contentStamp: roRes.contentStamp,
             operateStamp: roRes.operateStamp,
+            playEpoch: roRes.playEpoch,
             queue: roRes.queue,
             currentIndex: roRes.currentIndex,
             currentItemId: roRes.currentItemId,
@@ -460,31 +824,86 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     })
   }, [audio.playStatusRef, heartbeat, leaveRoom, receiveNewStatus, sendWs, store])
 
-  function collectLatestStatus() {
+  const onResumeFollowing = useCallback(async (authorizeTrack?: (trackKey: string) => Promise<boolean>) => {
+    const getTrackKey = () => {
+      const latest = latestStatusRef.current
+      const data = store.getState().pageData
+      return latest?.currentItemId
+        || data.queue?.currentItemId
+        || latest?.content?.recordingId
+        || data.content?.recordingId
+        || data.content?.audioUrl
+        || ""
+    }
+    const handle = followGuardRef.current.beginResumeFollowing(getTrackKey())
+    if (authorizeTrack) {
+      const authorized = await authorizeTrack(handle.trackKey)
+      if (!authorized) return false
+      if (!followGuardRef.current.acceptResumeAuth(handle, getTrackKey())) return false
+      store.getState().patchPageData({ followingPaused: false, followingPauseReason: "" })
+      hasAppliedInitialPlaybackStatusRef.current = false
+      createPlayer()
+      await receiveNewStatus("ws")
+      return true
+    }
+
+    const data = store.getState().pageData
+    const currentItem = getCurrentQueueItem(data)
+    const resolved = await resolvePersonalPlaybackSource(data.content, currentItem, undefined, data.queue)
+    if (!resolved.ok) {
+      resolved.revoke()
+      store.getState().patchPageData({
+        followingPaused: true,
+        followingPauseReason: resolved.reason || "播放授权仍未恢复，请确认账号或切换共同可播曲目",
+      })
+      return false
+    }
+    if (!followGuardRef.current.acceptResumeAuth(handle, getTrackKey())) {
+      resolved.revoke()
+      return false
+    }
+    store.getState().patchPageData({ followingPaused: false, followingPauseReason: "" })
+    hasAppliedInitialPlaybackStatusRef.current = false
+    createPlayer(resolved)
+    await receiveNewStatus("ws")
+    return true
+  }, [createPlayer, receiveNewStatus, store])
+
+  function collectLatestStatus(expectedEpoch?: number, expectedItemId?: string) {
+    if (followGuardRef.current.shouldBlockLocalReport()) return
+    const targetEpoch = expectedEpoch ?? playEpochRef.current
     lastOperateLocalStampRef.current = time.getLocalTime()
     if (timeoutCollectRef.current) clearTimeout(timeoutCollectRef.current)
     timeoutCollectRef.current = setTimeout(() => {
       const player = audio.playerRef.current
-      if (!player || shouldSuppressLocalPlaybackReport() || !canControlPlayback()) return
+      if (!player || followGuardRef.current.shouldBlockLocalReport() || shouldSuppressLocalPlaybackReport() || !canControlPlayback()) return
+      if (targetEpoch !== playEpochRef.current) return
       const contentStamp = util.numToFix((player.currentTime || 0) * 1000, 0)
       const data = store.getState().pageData
+      const itemId = expectedItemId || data.queue?.currentItemId || ""
       sendWs({
         operateType: "SET_PLAYER",
         playStatus: audio.playStatusRef.current,
         speedRate: String(audio.localPlaybackRateRef.current || 1),
         contentStamp,
+        playEpoch: targetEpoch,
+        ...(itemId ? { itemId } : {}),
         ...(data.amIOwner ? { everyoneCanOperatePlayer: data.everyoneCanOperatePlayer } : {}),
       })
     }, COLLECT_TIMEOUT)
   }
 
-  function sendAdvanceQueue(direction: "next" | "prev" | "auto") {
+  function sendAdvanceQueue(direction: "next" | "prev" | "auto", expectedEpoch?: number, expectedItemId?: string) {
     const data = store.getState().pageData
     if (!data.queue) return
+    const epoch = expectedEpoch ?? playEpochRef.current
+    const fromItemId = expectedItemId || data.queue.currentItemId || ""
     sendWs({
       operateType: "ADVANCE_QUEUE",
       direction,
       fromIndex: data.queue.currentIndex,
+      playEpoch: epoch,
+      ...(fromItemId ? { fromItemId } : {}),
     })
   }
 
@@ -501,8 +920,8 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const onQueueRemoveItem = useCallback((item: QueueItem) => {
     if (!canManageQueue()) return showOperateFailed("房主已关闭普通成员管理队列权限。")
     if (!item?.id || !canSendQueueAction()) return
-    sendWs({ operateType: "QUEUE_REMOVE_ITEM", itemId: item.id })
-  }, [canManageQueue, canSendQueueAction, sendWs, showOperateFailed])
+    sendWs({ operateType: "QUEUE_REMOVE_ITEM", itemId: item.id, requestId: nextWsReqId("rm") })
+  }, [canManageQueue, canSendQueueAction, nextWsReqId, sendWs, showOperateFailed])
 
   const onQueueSkipCurrent = useCallback(() => {
     if (!canManageQueue()) return showOperateFailed("房主已关闭普通成员管理队列权限。")
@@ -513,8 +932,8 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const onQueuePlayNext = useCallback((item: QueueItem) => {
     if (!canManageQueue()) return showOperateFailed("房主已关闭普通成员管理队列权限。")
     if (!item?.id || !canSendQueueAction()) return
-    sendWs({ operateType: "QUEUE_PLAY_NEXT", itemId: item.id })
-  }, [canManageQueue, canSendQueueAction, sendWs, showOperateFailed])
+    sendWs({ operateType: "QUEUE_PLAY_NEXT", itemId: item.id, requestId: nextWsReqId("next") })
+  }, [canManageQueue, canSendQueueAction, nextWsReqId, sendWs, showOperateFailed])
 
   const onPlayModeChange = useCallback(() => {
     const data = store.getState().pageData
@@ -557,7 +976,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       window.alert("没有找到可播放的歌曲。")
       return
     }
-    sendWs({ operateType: "APPEND_QUEUE", items })
+    sendWs({ operateType: "APPEND_QUEUE", items, requestId: nextWsReqId("add") })
     if (res.data.pendingPlaylistImport?.link) {
       playlistImportPanelTouchedRef.current = false
       store.getState().patchPageData({
@@ -566,7 +985,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       })
       if (canImportPlaylist()) sendWs({ operateType: "IMPORT_PLAYLIST", link: res.data.pendingPlaylistImport.link })
     }
-  }, [canImportPlaylist, canManageQueue, sendWs, showOperateFailed, store])
+  }, [canImportPlaylist, canManageQueue, nextWsReqId, sendWs, showOperateFailed, store])
 
   const onCancelPlaylistImport = useCallback(async () => {
     if (!canImportPlaylist()) return showOperateFailed("房主已关闭普通成员导入歌单权限。")
@@ -602,7 +1021,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     const data = store.getState().pageData
     if (!data.amIOwner) return
     const permissions = { ...data.permissions, [key]: checked }
-    const res = await requestSetRoomPermissions(data.roomId, nickNameRef.current, permissions)
+    const res = await requestSetRoomPermissions(data.roomId, nickNameRef.current, permissions, memberGenerationRef.current)
     if (res?.code !== "0000") return window.alert(res?.showMsg || "权限设置保存失败，请稍后再试。")
     store.getState().applyRoomMeta(res.data, guestIdRef.current)
   }, [store])
@@ -612,7 +1031,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     if (!data.amIOwner || !targetGuestId) return
     const target = data.participants.find(item => item.guestId === targetGuestId)
     if (!window.confirm(`确定把房主转让给 ${target?.nickName || "该成员"} 吗？`)) return
-    const res = await requestTransferOwner(data.roomId, nickNameRef.current, targetGuestId)
+    const res = await requestTransferOwner(data.roomId, nickNameRef.current, targetGuestId, memberGenerationRef.current)
     if (res?.code !== "0000") return window.alert(res?.showMsg || "房主转让失败，请稍后再试。")
     store.getState().applyRoomMeta(res.data, guestIdRef.current)
   }, [store])
@@ -622,7 +1041,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     if (!data.amIOwner) return
     const nextName = roomName.trim().slice(0, 30)
     if (!nextName) return window.alert("房间名称不能为空")
-    const res = await requestSetRoomName(data.roomId, nickNameRef.current, nextName)
+    const res = await requestSetRoomName(data.roomId, nickNameRef.current, nextName, memberGenerationRef.current)
     if (res?.code !== "0000") return window.alert(res?.showMsg || "房间名称保存失败，请稍后再试。")
     store.getState().patchPageData({ roomName: res.data?.roomName || nextName })
   }, [store])
@@ -631,7 +1050,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     const data = store.getState().pageData
     if (!data.amIOwner || !data.isPersistent) return
     if (!window.confirm("删除后当前房间会失效，同房间用户将无法继续停留。确定删除吗？")) return
-    const res = await requestDeleteRoom(data.roomId, nickNameRef.current)
+    const res = await requestDeleteRoom(data.roomId, nickNameRef.current, memberGenerationRef.current)
     if (res?.code !== "0000") return window.alert(res?.showMsg || "只有房主可以删除这个房间。")
     window.alert("这个常驻房间已删除，即将返回首页。")
     navigate("/")
@@ -642,7 +1061,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     if (data.state !== 3) return
     nickNameRef.current = newName
     store.getState().setParticipants(data.participants.map(item => item.isMe ? { ...item, nickName: newName } : item))
-    await requestHeartbeat(data.roomId, newName)
+    await requestHeartbeat(data.roomId, newName, memberGenerationRef.current)
     const userData = ptUtil.getUserData()
     userData.nickName = newName
     ptUtil.setUserData(userData)
@@ -675,11 +1094,17 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
     onDeleteRoom,
     onSendChatMessage,
     onClearChatError,
+    onPlaybackAuthLost,
+    onResumeFollowing,
+    onManualReconnectWs,
   }), [
     navigate,
     onAppendQueueByLink,
     onCancelPlaylistImport,
     onDeleteRoom,
+    onManualReconnectWs,
+    onPlaybackAuthLost,
+    onResumeFollowing,
     onPlayModeChange,
     onQueueAdvance,
     onQueueItemTap,

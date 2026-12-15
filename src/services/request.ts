@@ -1,6 +1,7 @@
 import type { RequestParam, RequestRes } from "../types"
 import time from "../utils/time"
 import ptUtil from "../utils/pt-util"
+import { clearServerSession, ensureServerToken } from "./session"
 
 let localId = ""
 
@@ -20,13 +21,20 @@ export async function request<T = Record<string, any>>(
   body: Record<string, any> = {},
   method = "POST",
 ): Promise<RequestRes<T>> {
+  const token = await ensureServerToken()
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   const response = await fetch(url, {
     method,
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify({ ...getCommonParam(), ...body }),
   })
 
+  if (response.status === 401) {
+    clearServerSession()
+  }
   return await response.json() as RequestRes<T>
 }

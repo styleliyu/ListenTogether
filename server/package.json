@@ -7,6 +7,10 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
+    "test:netease-openapi": "tsx --test test/neteaseOpenApiConfig.test.ts test/neteaseOpenApiClient.test.ts",
+    "test:netease-auth": "tsx --test test/neteaseAuthCrypto.test.ts test/neteaseAuthService.test.ts test/neteaseAuthRoutes.test.ts",
+    "probe:netease-openapi": "tsx scripts/probe-netease-openapi.ts",
+    "probe:netease-auth": "tsx scripts/probe-netease-auth.ts",
     "db:pg-dry-run": "node scripts/postgres-dry-run.js",
     "start": "node dist/index.js"
   },

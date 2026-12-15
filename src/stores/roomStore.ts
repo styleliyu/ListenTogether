@@ -40,6 +40,10 @@ const initialPageData: PageData = {
   chatMessages: [],
   roomNotices: [],
   chatError: "",
+  followingPaused: false,
+  followingPauseReason: "",
+  wsReconnectMessage: "",
+  wsManualRetryRequired: false,
 }
 
 interface RoomStoreState {

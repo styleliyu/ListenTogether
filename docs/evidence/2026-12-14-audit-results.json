@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-14",
+  "branch": "main",
+  "head": "7ed9ba3 + working tree",
+  "jdk": 21,
+  "pg": "16.14",
+  "auditSha256": "4D21EAE57CFBF43DCA428080F817D0395177CD99A2E826022A923A81EB2747FB",
+  "cases": [
+    {
+      "test": "manualWriteRollsBackOnEventFailure",
+      "h2": "PASS",
+      "pg-first": "PASS",
+      "pg": "PASS"
+    },
+    {
+      "test": "agentWriteRollsBackOnEventFailure",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "djToggleRollsBackOnEventFailure",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "manualAddSurvivesAgentReadWriteWindow",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "receiptCannotReportSuccessForAnotherPlan",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "cancelAndConfirmCannotBothWin",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "changedEnterNicknameConflictsWithReceipt",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "wsRetryDoesNotAppendTwice",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "staleAutoMustNotSkipNewTrackAtReusedIndex",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "importPermissionAloneCannotGrantManualQueueWrite",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "differentRequestsForSameRecordingKeepDistinctItemIds",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "staleMembersDoNotOccupyLastSeatAfterHeartbeat",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "boundedNoticeSnapshotDoesNotLoseRecentEntries",
+      "h2": "PASS",
+      "pg-first": "PASS",
+      "pg": "PASS"
+    },
+    {
+      "test": "importQueueChangesAreRecoverableByOtherNodes",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "djAppendRollsBackOnEventFailure",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "generationChangeRejectsOldPause",
+      "h2": "PASS",
+      "pg-first": "PASS",
+      "pg": "PASS"
+    },
+    {
+      "test": "reclaimedLeaseRejectsOldPause",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "secondRecommendationCacheReflectsCommittedVotes",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "oldSocketCannotWriteAfterSameMemberReenters",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "historicalLeaveDoesNotCloseNewSubscription",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "slowSocketDoesNotBlockNextRoomCommand",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    },
+    {
+      "test": "sameRequestInParallelProducesOneRename",
+      "h2": "PASS",
+      "pg-first": "PASS",
+      "pg": "PASS"
+    },
+    {
+      "test": "snapshotAndEventWatermarkDescribeSameQueue",
+      "h2": "FAIL",
+      "pg-first": "FAIL",
+      "pg": "FAIL"
+    }
+  ],
+  "lastPostgresFailures": [
+    {
+      "test": "reclaimedLeaseRejectsOldPause",
+      "assertion": "expected: \"ACTIVE\"\n but was: \"PAUSED_MODEL_UNAVAILABLE\""
+    },
+    {
+      "test": "manualAddSurvivesAgentReadWriteWindow",
+      "assertion": "Agent failed with DuplicateKeyException after manual success, persisted queue = [a, b, ai]"
+    },
+    {
+      "test": "secondRecommendationCacheReflectsCommittedVotes",
+      "assertion": "[List check single element] (1 failure)\n-- failure 1 --\nexpected: 1\n but was: 0\nat RoomConsistencyAuditIT.lambda$secondRecommendationCacheReflectsCommittedVotes$10(RoomConsistencyAuditIT.java:368)"
+    },
+    {
+      "test": "cancelAndConfirmCannotBothWin",
+      "assertion": "Expecting value to be false but was true"
+    },
+    {
+      "test": "wsRetryDoesNotAppendTwice",
+      "assertion": "Expecting actual:\n  [\"a\", \"b\", \"x\", \"x\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\", \"x\"]\nbut some elements were not expected:\n  [\"x\"]"
+    },
+    {
+      "test": "receiptCannotReportSuccessForAnotherPlan",
+      "assertion": "expected: \"E4009\"\n but was: \"0000\""
+    },
+    {
+      "test": "historicalLeaveDoesNotCloseNewSubscription",
+      "assertion": "Expecting value to be true but was false"
+    },
+    {
+      "test": "agentWriteRollsBackOnEventFailure",
+      "assertion": "Expecting actual:\n  [\"a\", \"b\", \"ai\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\"]\nbut some elements were not expected:\n  [\"ai\"]"
+    },
+    {
+      "test": "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount",
+      "assertion": "Expecting actual:\n  \"usr_REDACTED\"\nnot to be equal to:\n  \"usr_REDACTED\""
+    },
+    {
+      "test": "importPermissionAloneCannotGrantManualQueueWrite",
+      "assertion": "Expecting actual:\n  [\"a\", \"b\", \"x\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\"]\nbut some elements were not expected:\n  [\"x\"]"
+    },
+    {
+      "test": "differentRequestsForSameRecordingKeepDistinctItemIds",
+      "assertion": "Found duplicate(s):\n  [\"x\"]\nin:\n  [\"a\", \"b\", \"x\", \"x\"]"
+    },
+    {
+      "test": "djAppendRollsBackOnEventFailure",
+      "assertion": "Expecting actual:\n  [\"a\", \"b\", \"dj:1:1:REDACTED\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\"]\nbut some elements were not expected:\n  [\"dj:1:1:REDACTED\"]"
+    },
+    {
+      "test": "changedEnterNicknameConflictsWithReceipt",
+      "assertion": "expected: \"E4009\"\n but was: \"0000\""
+    },
+    {
+      "test": "djToggleRollsBackOnEventFailure",
+      "assertion": "Expecting value to be false but was true"
+    },
+    {
+      "test": "staleMembersDoNotOccupyLastSeatAfterHeartbeat",
+      "assertion": "expected: \"0000\"\n but was: \"R0001\""
+    },
+    {
+      "test": "slowSocketDoesNotBlockNextRoomCommand",
+      "assertion": "Heartbeat blocked for 1s behind a suspended WS send"
+    },
+    {
+      "test": "oldSocketCannotWriteAfterSameMemberReenters",
+      "assertion": "Expecting actual:\n  [\"a\", \"b\", \"stale\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\"]\nbut some elements were not expected:\n  [\"stale\"]"
+    },
+    {
+      "test": "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate",
+      "assertion": "Expecting value to be false but was true"
+    },
+    {
+      "test": "snapshotAndEventWatermarkDescribeSameQueue",
+      "assertion": "expected: 2\n but was: 3"
+    },
+    {
+      "test": "staleAutoMustNotSkipNewTrackAtReusedIndex",
+      "assertion": "expected: \"a\"\n but was: \"b\""
+    },
+    {
+      "test": "importQueueChangesAreRecoverableByOtherNodes",
+      "assertion": "Expecting ArrayList:\n  []\nto contain:\n  [\"NEW_STATUS\"]\nbut could not find the following element(s):\n  [\"NEW_STATUS\"]"
+    }
+  ]
+}

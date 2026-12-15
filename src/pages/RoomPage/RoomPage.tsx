@@ -36,6 +36,8 @@ export default function RoomPage() {
     onDeleteRoom,
     onSendChatMessage,
     onClearChatError,
+    onResumeFollowing,
+    onManualReconnectWs,
   } = useRoomPage(playerEl)
 
   const [showManagePopup, setShowManagePopup] = useState(false)
@@ -99,9 +101,23 @@ export default function RoomPage() {
             onLeave={() => { if (window.confirm("确定要离开吗？")) toHome() }}
           />
 
+          {pageData.wsReconnectMessage && (
+            <div className="room-ws-banner" role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "8px 14px", marginBottom: "10px", borderRadius: "10px", background: "rgba(217, 119, 6, 0.14)", fontSize: "13px" }}>
+              <span>{pageData.wsReconnectMessage}</span>
+              {pageData.wsManualRetryRequired && (
+                <button className="room-ui-btn room-ui-btn_secondary" type="button" onClick={onManualReconnectWs}>手动重连</button>
+              )}
+            </div>
+          )}
+
           <div className="room-shell">
             <main className="room-main">
-              <PlayerPanel playerRef={playerEl} />
+              <PlayerPanel
+                playerRef={playerEl}
+                followingPaused={Boolean(pageData.followingPaused)}
+                followingPauseReason={pageData.followingPauseReason}
+                onResumeFollowing={() => { void onResumeFollowing() }}
+              />
 
               <QueueList
                 pageData={pageData}
@@ -145,6 +161,7 @@ export default function RoomPage() {
 
             <aside className="room-sidebar">
               <ChatPanel
+                roomId={pageData.roomId}
                 messages={pageData.chatMessages}
                 roomNotices={pageData.roomNotices}
                 participants={pageData.participants}

@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from "react"
 import type { PageData, QueueItem } from "../../types"
 import PlaylistImportPanel from "./PlaylistImportPanel"
+import DjRecommendBar from "./DjRecommendBar"
 
 const INITIAL_VISIBLE_QUEUE_COUNT = 100
 const QUEUE_VISIBLE_STEP = 100
@@ -91,6 +92,11 @@ export default function QueueList({
           onCancel={onCancelPlaylistImport}
           onToggleFailureDetails={onToggleFailureDetails}
         />
+        <DjRecommendBar
+          roomId={pageData.roomId}
+          amIOwner={pageData.amIOwner}
+          queueSignature={`empty:${pageData.participants.length}`}
+        />
         <div className="queue-empty">
           <span className="queue-empty__record" aria-hidden="true"><i /></span>
           <span>队列为空</span>
@@ -122,6 +128,12 @@ export default function QueueList({
         onTogglePanel={onTogglePlaylistImportPanel}
         onCancel={onCancelPlaylistImport}
         onToggleFailureDetails={onToggleFailureDetails}
+      />
+
+      <DjRecommendBar
+        roomId={pageData.roomId}
+        amIOwner={pageData.amIOwner}
+        queueSignature={`${queueItems.length}:${queue.currentIndex}:${queue.currentItemId || ""}:${pageData.participants.length}`}
       />
 
       <div className="queue-list" role="list" aria-label={`队列歌曲，共 ${queueItems.length} 首`}>

@@ -24,6 +24,7 @@ export interface Participant {
 export interface ContentData {
   infoType: "podcast"
   audioUrl: string
+  recordingId?: string
   sourceType?: string
   title?: string
   description?: string
@@ -46,6 +47,7 @@ export interface RoomPermissionConfig {
 
 export interface QueueItem {
   id: string
+  recordingId?: string
   sourceType: string
   title: string
   artist?: string
@@ -144,8 +146,10 @@ export interface RoRes {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   participants: Participant[]
   guestId?: string
+  memberGeneration?: number
   iamOwner?: "Y" | "N"
   roomRole?: RoomRole
   ownerGuestId?: string
@@ -206,6 +210,10 @@ export interface PageData {
   roomNotices: RoomNotice[]
   chatError?: string
   pendingPlayMode?: PlayMode
+  followingPaused?: boolean
+  followingPauseReason?: string
+  wsReconnectMessage?: string
+  wsManualRetryRequired?: boolean
 }
 
 type SpeedRate = "0.8" | "1" | "1.2" | "1.5" | "1.7"
@@ -220,6 +228,7 @@ export interface RoomStatus {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   everyoneCanOperatePlayer?: "Y" | "N"
   permissions?: RoomPermissionConfig
   content?: ContentData
@@ -229,8 +238,16 @@ export interface RoomStatus {
   playMode?: PlayMode
 }
 
+export interface PlaybackAccessChanged {
+  roomId: string
+  recordingId: string
+  playEpoch?: number
+  itemId?: string
+  changedAt?: number
+}
+
 export interface WsMsgRes {
-  responseType: "CONNECTED" | "NEW_STATUS" | "HEARTBEAT" | "PLAYLIST_IMPORT_PROGRESS" | "ROOM_INFO" | "OPERATION_ERROR" | "CHAT_MESSAGE" | "CHAT_HISTORY" | "ROOM_NOTICE" | "ROOM_NOTICE_HISTORY"
+  responseType: "CONNECTED" | "NEW_STATUS" | "HEARTBEAT" | "PLAYLIST_IMPORT_PROGRESS" | "ROOM_INFO" | "OPERATION_ERROR" | "CHAT_MESSAGE" | "CHAT_HISTORY" | "ROOM_NOTICE" | "ROOM_NOTICE_HISTORY" | "PLAYBACK_ACCESS_CHANGED"
   roomStatus?: RoomStatus
   roomInfo?: {
     roomId: string
@@ -240,6 +257,7 @@ export interface WsMsgRes {
     everyoneCanOperatePlayer?: "Y" | "N"
     permissions?: RoomPermissionConfig
   }
+  playbackAccessChanged?: PlaybackAccessChanged
   playlistImportProgress?: PlaylistImportProgress
   chatMessage?: ChatMessage
   chatMessages?: ChatMessage[]

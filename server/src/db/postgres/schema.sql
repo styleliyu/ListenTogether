@@ -41,6 +41,21 @@ CREATE TABLE IF NOT EXISTS visitors (
 
 CREATE INDEX IF NOT EXISTS idx_visitors_nonce ON visitors(nonce);
 
+CREATE TABLE IF NOT EXISTS netease_auth_sessions (
+  client_id TEXT PRIMARY KEY,
+  login_id TEXT NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('waiting_scan', 'waiting_confirm', 'authorized', 'expired', 'failed')),
+  provider_status INTEGER,
+  message TEXT,
+  qr_code_url TEXT,
+  encrypted_secrets TEXT NOT NULL,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  last_polled_at BIGINT
+);
+
+CREATE INDEX IF NOT EXISTS idx_netease_auth_login_id ON netease_auth_sessions(login_id);
+
 CREATE TABLE IF NOT EXISTS room_members (
   room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
   guest_id TEXT NOT NULL,

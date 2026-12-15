@@ -35,6 +35,8 @@ function checkThrottle(type: keyof typeof throttleData): boolean {
 
 export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
   const playerRef = useRef<PlayerInstance | null>(null)
+  const revokeSrcRef = useRef<(() => void) | null>(null)
+  const playerInstanceTokenRef = useRef(0)
   const srcDurationRef = useRef(0)
   const playStatusRef = useRef<PlayStatus>("PAUSED")
   const localPlaybackRateRef = useRef(1)
@@ -48,34 +50,91 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
     speed: false,
   })
 
-  const destroyPlayer = useCallback(() => {
-    if (playerRef.current) {
-      playerRef.current.destroy()
-      playerRef.current = null
+  const releaseCurrentSource = useCallback(() => {
+    const revoke = revokeSrcRef.current
+    revokeSrcRef.current = null
+    if (revoke) {
+      try {
+        revoke()
+      } catch {
+        // Ignore cleanup errors
+      }
     }
   }, [])
 
-  const markReady = useCallback((token: number) => {
+  const destroyPlayer = useCallback(() => {
+    playerInstanceTokenRef.current += 1
+    if (playerRef.current) {
+      try {
+        remoteFlagsRef.current.paused = true
+        playerRef.current.pause?.()
+        playerRef.current.audio?.pause?.()
+      } catch {
+        // Ignore pause errors before teardown
+      }
+      try {
+        playerRef.current.destroy()
+      } catch {
+        // Ignore teardown errors
+      }
+      playerRef.current = null
+    }
+    releaseCurrentSource()
+  }, [releaseCurrentSource])
+
+  const markReady = useCallback((token: number, ok = true) => {
     if (token !== readyTokenRef.current) return
-    readyResolveRef.current(true)
+    readyResolveRef.current(ok)
   }, [])
 
-  const createPlayer = useCallback((
-    content: ContentData,
-    callbacks: PlayerCallbacks,
-    onBeforeClick: (target: string) => boolean,
-  ) => {
+  const preparePlayer = useCallback((): number => {
     destroyPlayer()
     srcDurationRef.current = 0
     const readyToken = ++readyTokenRef.current
     waitReadyRef.current = new Promise(resolve => {
       readyResolveRef.current = resolve
     })
+    return readyToken
+  }, [destroyPlayer])
+
+  const cancelLoading = useCallback((readyToken?: number) => {
+    if (typeof readyToken === "number") {
+      markReady(readyToken, false)
+    } else {
+      readyResolveRef.current(false)
+    }
+  }, [markReady])
+
+  const createPlayer = useCallback((
+    content: ContentData,
+    callbacks: PlayerCallbacks,
+    onBeforeClick: (target: string) => boolean,
+    resolvedSrc?: string,
+    revokeSrc?: () => void,
+    existingReadyToken?: number,
+  ) => {
+    const readyToken = typeof existingReadyToken === "number" ? existingReadyToken : preparePlayer()
+    if (readyToken !== readyTokenRef.current) {
+      revokeSrc?.()
+      return null
+    }
+
+    const src = resolvedSrc ?? content.audioUrl
+    if (!src) {
+      revokeSrc?.()
+      markReady(readyToken, false)
+      return null
+    }
+
+    releaseCurrentSource()
+    revokeSrcRef.current = revokeSrc || null
+    const instanceToken = ++playerInstanceTokenRef.current
+    const isCurrentInstance = () => instanceToken === playerInstanceTokenRef.current
 
     const player = new Shikwasa({
       container: () => playerEl.current,
       audio: {
-        src: content.audioUrl,
+        src,
         title: content.title,
         cover: content.imageUrl || images.APP_LOGO,
         artist: content.seriesName,
@@ -85,22 +144,42 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
       onBeforeClick,
     })
     playerRef.current = player
-    patchSeekButtons(playerEl.current, callbacks)
+    patchSeekButtons(playerEl.current, {
+      prev: () => { if (isCurrentInstance()) callbacks.prev?.() },
+      next: () => { if (isCurrentInstance()) callbacks.next?.() },
+    })
     patchProgressDrag(playerEl.current, player, onBeforeClick)
 
     player.on("durationchange", (event: any) => {
-      const audio = event?.path?.[0] || event?.srcElement
-      const duration = audio?.duration
-      if (duration) srcDurationRef.current = duration
+      if (!isCurrentInstance()) return
+      const audio = event?.path?.[0] || event?.srcElement || player?.audio
+      const duration = audio?.duration || player?.duration
+      if (duration && Number.isFinite(duration)) srcDurationRef.current = duration
       callbacks.durationchange?.(duration)
-      markReady(readyToken)
+      markReady(readyToken, true)
     })
     player.on("canplay", () => {
-      if (!checkThrottle("canplay")) return
-      markReady(readyToken)
+      if (!isCurrentInstance()) return
+      const duration = player?.audio?.duration || player?.duration
+      if (duration && Number.isFinite(duration)) srcDurationRef.current = duration
+      if (!checkThrottle("canplay")) {
+        markReady(readyToken, true)
+        return
+      }
+      markReady(readyToken, true)
     })
-    player.on("loadeddata", () => markReady(readyToken))
+    player.on("loadeddata", () => {
+      if (!isCurrentInstance()) return
+      const duration = player?.audio?.duration || player?.duration
+      if (duration && Number.isFinite(duration)) srcDurationRef.current = duration
+      markReady(readyToken, true)
+    })
+    player.on("error", () => {
+      if (!isCurrentInstance()) return
+      markReady(readyToken, false)
+    })
     player.on("pause", () => {
+      if (!isCurrentInstance()) return
       if (!checkThrottle("pause")) return
       playStatusRef.current = "PAUSED"
       if (remoteFlagsRef.current.paused) {
@@ -110,6 +189,7 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
       callbacks.pause?.()
     })
     player.on("playing", () => {
+      if (!isCurrentInstance()) return
       if (!checkThrottle("play")) return
       playStatusRef.current = "PLAYING"
       if (remoteFlagsRef.current.playing) {
@@ -119,6 +199,7 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
       callbacks.playing?.()
     })
     player.on("ratechange", () => {
+      if (!isCurrentInstance()) return
       if (!checkThrottle("speed")) return
       if (remoteFlagsRef.current.speed) {
         remoteFlagsRef.current.speed = false
@@ -128,6 +209,7 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
       callbacks.ratechange?.()
     })
     player.on("seeked", () => {
+      if (!isCurrentInstance()) return
       if (!checkThrottle("seek")) return
       if (remoteFlagsRef.current.seeking) {
         remoteFlagsRef.current.seeking = false
@@ -135,10 +217,13 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
       }
       callbacks.seeked?.()
     })
-    player.on("ended", () => callbacks.ended?.())
+    player.on("ended", () => {
+      if (!isCurrentInstance()) return
+      callbacks.ended?.()
+    })
 
     return player
-  }, [destroyPlayer, markReady, playerEl])
+  }, [markReady, playerEl, preparePlayer, releaseCurrentSource])
 
   const waitReady = useCallback(() => waitReadyRef.current, [])
 
@@ -151,7 +236,7 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
   const playByRemote = useCallback(() => {
     if (!playerRef.current) return
     remoteFlagsRef.current.playing = true
-    playerRef.current.play()
+    return playerRef.current.play()
   }, [])
 
   const pauseByRemote = useCallback(() => {
@@ -183,6 +268,8 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
     srcDurationRef,
     playStatusRef,
     localPlaybackRateRef,
+    preparePlayer,
+    cancelLoading,
     createPlayer,
     destroyPlayer,
     waitReady,
@@ -193,10 +280,12 @@ export function useAudioPlayer(playerEl: RefObject<HTMLElement>) {
     applyLocalPlaybackRate,
   }), [
     applyLocalPlaybackRate,
+    cancelLoading,
     createPlayer,
     destroyPlayer,
     pauseByRemote,
     playByRemote,
+    preparePlayer,
     seekByRemote,
     setLocalPlaybackRate,
     waitReady,
@@ -210,7 +299,7 @@ export function getRemoteCurrentTime(newStatus: RoomStatus, srcDuration: number)
   const srcMs = srcDuration * 1000
   const now = time.getTime()
   const remoteMs = ((now - operateStamp) * rate) + contentStamp
-  return remoteMs >= srcMs ? srcMs : remoteMs
+  return srcMs > 0 && remoteMs >= srcMs ? srcMs : remoteMs
 }
 
 export function getReSeek(
@@ -225,7 +314,7 @@ export function getReSeek(
   if (Math.abs(remoteMs - localMs) < threshold) return -1
   let currentSec = (remoteMs / 1000) + 0.1
   currentSec = util.numToFix(currentSec, 3)
-  return currentSec > srcDuration ? srcDuration : currentSec
+  return srcDuration > 0 && currentSec > srcDuration ? srcDuration : currentSec
 }
 
 export function getPlayingTrackIdentity(content?: ContentData, queue?: RoomQueue) {
@@ -233,9 +322,19 @@ export function getPlayingTrackIdentity(content?: ContentData, queue?: RoomQueue
     ? queue.items.find(item => item.id === queue.currentItemId)
     : undefined
   const currentItem = itemById || queue?.items?.[queue.currentIndex]
-  const audioUrl = currentItem?.audioUrl || content?.audioUrl || ""
-  const id = queue?.currentItemId || currentItem?.id || `${content?.sourceType || "audio"}:${content?.linkUrl || audioUrl}`
-  return { id, audioUrl, hasStableId: Boolean(queue?.currentItemId || currentItem?.id) }
+  if (currentItem) {
+    const audioUrl = (currentItem.audioUrl || "").trim()
+    const recordingId = (currentItem.recordingId || "").trim()
+    const id = queue?.currentItemId || currentItem.id
+    return { id, recordingId, audioUrl, hasStableId: true }
+  }
+  if (queue && queue.items.length === 0) {
+    return { id: "__empty_queue__", recordingId: "", audioUrl: "", hasStableId: true }
+  }
+  const audioUrl = (content?.audioUrl || "").trim()
+  const recordingId = (content?.recordingId || "").trim()
+  const id = `${content?.sourceType || "audio"}:${recordingId || content?.linkUrl || audioUrl}`
+  return { id, recordingId, audioUrl, hasStableId: false }
 }
 
 export function isSamePlayingTrack(
@@ -247,14 +346,25 @@ export function isSamePlayingTrack(
   const oldTrack = getPlayingTrackIdentity(oldContent, oldQueue)
   const newTrack = getPlayingTrackIdentity(newContent, newQueue)
   if (
-    oldTrack.audioUrl
-    && newTrack.audioUrl
-    && oldTrack.audioUrl === newTrack.audioUrl
+    oldTrack.recordingId
+    && newTrack.recordingId
+    && oldTrack.recordingId === newTrack.recordingId
     && (!oldTrack.hasStableId || !newTrack.hasStableId)
   ) {
     return true
   }
-  return oldTrack.id === newTrack.id && oldTrack.audioUrl === newTrack.audioUrl
+  if (
+    oldTrack.audioUrl
+    && newTrack.audioUrl
+    && oldTrack.audioUrl === newTrack.audioUrl
+    && oldTrack.recordingId === newTrack.recordingId
+    && (!oldTrack.hasStableId || !newTrack.hasStableId)
+  ) {
+    return true
+  }
+  return oldTrack.id === newTrack.id
+    && oldTrack.recordingId === newTrack.recordingId
+    && oldTrack.audioUrl === newTrack.audioUrl
 }
 
 export function isSameQueueItems(a?: RoomQueue, b?: RoomQueue): boolean {
@@ -265,7 +375,9 @@ export function isSameQueueItems(a?: RoomQueue, b?: RoomQueue): boolean {
   if (a.items.length !== b.items.length) return false
   return a.items.every((item, index) => {
     const next = b.items[index]
-    return item.id === next.id && (item.audioUrl || "") === (next.audioUrl || "")
+    return item.id === next.id
+      && (item.recordingId || "") === (next.recordingId || "")
+      && (item.audioUrl || "") === (next.audioUrl || "")
   })
 }
 

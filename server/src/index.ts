@@ -11,6 +11,9 @@ import { cancelPlaylistImport } from "./playlistImport"
 import { env } from "./config/env"
 import { checkDatabaseHealth, initializeDatabase, roomRepo } from "./repositories"
 import { canImportPlaylist } from "./permissionService"
+import { neteaseOpenApiConfig } from "./music/neteaseOpenApiConfig"
+import { createNeteaseAuthRouter } from "./music/neteaseAuthRoutes"
+import { neteaseAuthService } from "./music/neteaseAuthComposition"
 
 const app = express()
 const port = env.port
@@ -61,6 +64,8 @@ app.post("/api/parse-text", async (req, res) => {
 
 app.post("/api/upload-audio", uploadMiddleware, handleUploadAudio)
 app.use(handleUploadError)
+
+app.use("/api/music/netease/auth", createNeteaseAuthRouter(neteaseAuthService))
 
 app.post("/api/playlist-import/cancel", async (req, res) => {
   const roomId = typeof req.body?.roomId === "string" ? req.body.roomId : ""
@@ -123,6 +128,7 @@ async function main(): Promise<void> {
     if (env.databaseProvider === "sqlite") {
       console.log(`SQLite database: ${env.databasePath}`)
     }
+    console.log(`NetEase OpenAPI: ${neteaseOpenApiConfig.enabled ? "enabled" : "disabled"}`)
   })
 }
 

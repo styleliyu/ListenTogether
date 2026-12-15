@@ -4,7 +4,7 @@
 
 - Goal: extend the approved Quiet Studio visual direction from `/` and `/create` to the remaining frontend routes without changing playback, queue synchronization, WebSocket, or backend behavior.
 - Branch: `codex/frontend-all-refresh`
-- Worktree: `C:\Users\11476\.codex\worktrees\frontend-all-refresh`
+- Worktree: `<local-worktree>/frontend-all-refresh`
 - Baseline: `1142b394cbe8bda55fbc46e618cc57b5efada9df`
 - Delivery rule: complete and verify one phase, then stop for user authorization before the next phase.
 
@@ -60,7 +60,7 @@ The YouTube fallback workstream is retired from this frontend plan. Its historic
 - `git diff --check`: passed; protected-scope audit passed.
 - A local read-only API fixture was used only for browser QA. The real room component tree and Shikwasa mount were exercised without modifying source behavior.
 - Active-room layout passed at 320, 390, 600, 768, 1099, and 1440 px with no horizontal overflow. Shikwasa remained container-relative at every width; player and queue did not overlap; header controls remained at least 44 px high.
-- Loading mobile light, error desktop dark, active-room desktop light, and active-room mobile dark screenshots were inspected. Artifacts are under `C:\Users\11476\.codex\visualizations\2026\08\10\019fea73-5ea8-7983-b07d-0f5f7fa3788a\r2-quiet-studio`.
+- Loading mobile light, error desktop dark, active-room desktop light, and active-room mobile dark screenshots were inspected. Artifacts were saved in the local QA artifact directory (`r2-quiet-studio`).
 
 ## R3 guardrails
 
@@ -89,7 +89,7 @@ The YouTube fallback workstream is retired from this frontend plan. Its historic
 - Layout passed at 320, 390, 600, 768, 1099, and 1440 px with no horizontal overflow. Only 100 of 208 queue rows were initially mounted; mobile/narrow controls measured at least 44 px; the sidebar changed from static to sticky only on desktop as intended.
 - Manage dialog checks passed: `role=dialog`, modal semantics, three permission switches, initial close-button focus, Tab wrap, Escape/backdrop close, body scroll lock/unlock, and focus restoration to the Manage opener.
 - Share dialog remained within the 390 px viewport, focused its close control, generated the QR code, and closed with Escape. Chat keyboard-send produced one echoed message and cleared the draft.
-- Light desktop, dark manage-dialog, light mobile share-dialog, and light mobile chat screenshots plus `qa-results.json` are under `C:\Users\11476\.codex\visualizations\2026\08\10\019fea73-5ea8-7983-b07d-0f5f7fa3788a\r3-quiet-studio`.
+- Light desktop, dark manage-dialog, light mobile share-dialog, and light mobile chat screenshots plus `qa-results.json` were saved in the local QA artifact directory (`r3-quiet-studio`).
 
 ## R4 guardrails
 
@@ -116,4 +116,4 @@ The YouTube fallback workstream is retired from this frontend plan. Its historic
 - Interaction checks passed for tutorial and GitHub keyboard behavior, mobile join validation/no-autofocus, create-page persistence validation/field relationships, manage/share dialog focus handling, QR generation, chat Enter send, missing-room error state, `/home` redirect, wildcard redirect, and reduced-motion behavior.
 - Axe checks on desktop-light and mobile-dark representatives for all five routes reported zero violations after the R4 fixes.
 - Local fixture performance sampling reported CLS `0` on entry routes and `0.025` in the populated room. These local timings are regression signals, not production-network benchmarks.
-- Representative screenshots and machine-readable results are under `C:\Users\11476\.codex\visualizations\2026\08\10\019fea73-5ea8-7983-b07d-0f5f7fa3788a\r4-quiet-studio`.
+- Representative screenshots and machine-readable results were saved in the local QA artifact directory (`r4-quiet-studio`).

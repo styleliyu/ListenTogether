@@ -8,9 +8,13 @@ export interface RoomStatusClassification {
 export function buildPlaybackSignature(status: RoomStatus, content?: ContentData, queue?: RoomQueue): string {
   const itemById = queue?.currentItemId ? queue.items.find(item => item.id === queue.currentItemId) : undefined
   const currentItem = itemById || queue?.items?.[queue.currentIndex]
-  const audioUrl = currentItem?.audioUrl || content?.audioUrl || ""
-  const id = queue?.currentItemId || currentItem?.id || `${content?.sourceType || "audio"}:${content?.linkUrl || audioUrl}`
-  return [id, audioUrl, status.playStatus, status.contentStamp, status.operateStamp].join("|")
+  const isEmptyQueue = Boolean(queue && queue.items.length === 0)
+  const audioUrl = currentItem ? (currentItem.audioUrl || "") : (isEmptyQueue ? "" : (content?.audioUrl || ""))
+  const recordingId = currentItem ? (currentItem.recordingId || "") : (isEmptyQueue ? "" : (content?.recordingId || ""))
+  const id = currentItem
+    ? (queue?.currentItemId || currentItem.id)
+    : (isEmptyQueue ? "__empty_queue__" : `${content?.sourceType || "audio"}:${recordingId || content?.linkUrl || audioUrl}`)
+  return [id, recordingId, audioUrl, status.playEpoch ?? "", status.playStatus, status.contentStamp, status.operateStamp].join("|")
 }
 
 export function enterResToErrState(code?: string): PageState | null {
@@ -26,7 +30,8 @@ export function enterResToErrState(code?: string): PageState | null {
 export function contentToQueueItems(content: ContentData): QueueItem[] {
   if (content.queue?.items?.length) return content.queue.items
   return [{
-    id: `${content.sourceType || "audio"}:${content.linkUrl || content.audioUrl}`,
+    id: `${content.sourceType || "audio"}:${content.recordingId || content.linkUrl || content.audioUrl}`,
+    recordingId: content.recordingId,
     sourceType: content.sourceType || "audio",
     title: content.title || content.seriesName || "音频",
     artist: content.seriesName || "",

@@ -1,0 +1,786 @@
+{
+  "date": "2026-12-15",
+  "head": "7ed9ba3959cf22b504cd483393e71771a0b74560 + working tree",
+  "decision": "NOT_ACCEPTED",
+  "scope": "local functional review, no security review",
+  "suites": [
+    {
+      "name": "RoomConsistencyAuditIT",
+      "sha256": "4D21EAE57CFBF43DCA428080F817D0395177CD99A2E826022A923A81EB2747FB",
+      "count": 25,
+      "failed": 3,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "test": "agentWriteRollsBackOnEventFailure",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "boundedNoticeSnapshotDoesNotLoseRecentEntries",
+          "beforeH2": "PASS",
+          "beforePG": "PASS",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "cancelAndConfirmCannotBothWin",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "changedEnterNicknameConflictsWithReceipt",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "differentRequestsForSameRecordingKeepDistinctItemIds",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "djAppendRollsBackOnEventFailure",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "djToggleRollsBackOnEventFailure",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "generationChangeRejectsOldPause",
+          "beforeH2": "PASS",
+          "beforePG": "PASS",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "historicalLeaveDoesNotCloseNewSubscription",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "importPermissionAloneCannotGrantManualQueueWrite",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgDetail": "Expecting actual:\n  [\"a\", \"b\", \"x\"]\nto contain exactly (and in same order):\n  [\"a\", \"b\"]\nbut some elements were not expected:\n  [\"x\"]"
+        },
+        {
+          "test": "importQueueChangesAreRecoverableByOtherNodes",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "legacyIdentifierAloneDoesNotRestoreLoggedOutAccount",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "manualAddSurvivesAgentReadWriteWindow",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "manualWriteRollsBackOnEventFailure",
+          "beforeH2": "PASS",
+          "beforePG": "PASS",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "oldSocketCannotWriteAfterSameMemberReenters",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "profileChangeBetweenLastCheckAndDjCommitInvalidatesCandidate",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "receiptCannotReportSuccessForAnotherPlan",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "reclaimedLeaseRejectsOldPause",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "sameRequestInParallelProducesOneRename",
+          "beforeH2": "PASS",
+          "beforePG": "PASS",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "secondRecommendationCacheReflectsCommittedVotes",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "slowSocketDoesNotBlockNextRoomCommand",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgDetail": "Heartbeat blocked for 1s behind a suspended WS send"
+        },
+        {
+          "test": "snapshotAndEventWatermarkDescribeSameQueue",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "staleAutoMustNotSkipNewTrackAtReusedIndex",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "staleMembersDoNotOccupyLastSeatAfterHeartbeat",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgDetail": "expected: \"0000\"\n but was: \"R0001\""
+        },
+        {
+          "test": "wsRetryDoesNotAppendTwice",
+          "beforeH2": "FAIL",
+          "beforePG": "FAIL",
+          "h2": "PASS",
+          "pg": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "Room06bReviewIT",
+      "sha256": "8C4E0A3B853F66B2E609F8ED3D29AFF52AC47EFC29ECE1DA9C1A88C9C8E6C685",
+      "count": 11,
+      "failed": 9,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "test": "changedItemLinkIsNotTheSameRequest",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "Expecting actual:\n  \"null\"\nto contain:\n  \"E4009\""
+        },
+        {
+          "test": "delayedEndCannotStartNewlyAppendedSongAfterQueueStopped",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "expected: \"PAUSED\"\n but was: \"PLAYING\""
+        },
+        {
+          "test": "duplicateEndAtQueueTailIsConsumedOnce",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "[second end must not emit another status and notice] \nexpected: 6L\n but was: 8L"
+        },
+        {
+          "test": "expiredWhileWaitingForRoomLockCannotAppend",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "expected: 2\n but was: 3"
+        },
+        {
+          "test": "expiredWhileWaitingForRoomLockCannotPauseDj",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "[expired worker must not emit a DJ pause] \nexpected: 4L\n but was: 6L"
+        },
+        {
+          "test": "importCannotCrossLeaveAndReentry",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "Expecting value to be false but was true"
+        },
+        {
+          "test": "lateVoteCannotSurviveLeaveAndReentry",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "Expecting empty but was: [VoteTallyItem[recordingId=rec-lantern-guitar, voteCount=1, myVoted=false]]"
+        },
+        {
+          "test": "legacyAutoCannotAdvanceNeverStartedPausedTrack",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "expected: 2L\n but was: 4L"
+        },
+        {
+          "test": "retriedEarlyBatchCannotReopenCompletedImport",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgRepeat": "FAIL",
+          "pgDetail": "expected: \"completed\"\n but was: \"progress\""
+        },
+        {
+          "test": "validMidQueueEndAdvancesExactlyOnce",
+          "h2": "PASS",
+          "pg": "PASS",
+          "pgRepeat": "PASS"
+        },
+        {
+          "test": "voteCommittedBeforeLeaveStaysRemovedAfterReentry",
+          "h2": "PASS",
+          "pg": "PASS",
+          "pgRepeat": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "Room06bBoundaryIT",
+      "sha256": "6F4FD3DB19BF1387CDEBF00B08F5D2C55A7F84C351BA991652CABD54A46EC1C5",
+      "count": 4,
+      "failed": 1,
+      "errors": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "test": "firstDirectItemAfterEmptyQueueDoesNotInheritRemovedRecording",
+          "h2": "FAIL",
+          "pg": "FAIL",
+          "pgDetail": "Expecting empty but was: \"rec-midnight-rain-studio\""
+        },
+        {
+          "test": "importEventFailureRollsBackBatchIncludingDedupRows",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "knownDurationLegacyEndRequiresElapsedPlayback",
+          "h2": "PASS",
+          "pg": "PASS"
+        },
+        {
+          "test": "lateLegacyEndAfterRemovingLastItemIsIgnored",
+          "h2": "ERROR",
+          "pg": "ERROR",
+          "pgDetail": "java.lang.ArrayIndexOutOfBoundsException Index 0 out of bounds for length 0"
+        }
+      ]
+    },
+    {
+      "name": "RoomConsistencyRegressionTest",
+      "sha256": "22CBCF8408DA1DF371FD21DA4EB2C414FFB69686C945D3C1658F39F92EEEE14C",
+      "count": 10,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "test": "authenticatedPrincipalBindingBlocksImpersonationCrossRoomAndLogoutStaleSocket",
+          "pg": "PASS"
+        },
+        {
+          "test": "crossInstanceVotesAndUnifiedDjRoundDriveNextSelection",
+          "pg": "PASS"
+        },
+        {
+          "test": "djPauseRollsBackOnEventFailure",
+          "pg": "PASS"
+        },
+        {
+          "test": "expiredLeaseAndLateGrantRevocationCannotCommitDjCandidate",
+          "pg": "PASS"
+        },
+        {
+          "test": "faultInjectionAndGrantWritesBlockedByDefaultAndAgentRequiresBearerSession",
+          "pg": "PASS"
+        },
+        {
+          "test": "importCancelPublishesOutboxEventAndRollsBackOnEventFailure",
+          "pg": "PASS"
+        },
+        {
+          "test": "lostResponseCanRecoverReceiptAndDuplicateRecordingCopiesDeleteIndependently",
+          "pg": "PASS"
+        },
+        {
+          "test": "playEpochGuardsStaleCallbacksAndControlledTracksPropagateRecordingId",
+          "pg": "PASS"
+        },
+        {
+          "test": "reconnectAfterLeaveReceivesConsistentSnapshotAndOnlyNewerEvents",
+          "pg": "PASS"
+        },
+        {
+          "test": "reenteredMemberCannotConfirmStaleAgentPreview",
+          "pg": "PASS"
+        }
+      ]
+    }
+  ],
+  "exitCodes": {
+    "verify": 0,
+    "RoomConsistencyAuditIT h2": 1,
+    "RoomConsistencyAuditIT pg": 1,
+    "Room06bReviewIT h2": 1,
+    "Room06bReviewIT pg": 1,
+    "RoomConsistencyRegressionTest pg": 0,
+    "benchmarks/rooms/run-java": 0,
+    "benchmarks/rooms/run-java-01b": 0,
+    "benchmarks/rooms/run-java-01c": 1,
+    "benchmarks/rooms/run-java-01c-epoch": 0,
+    "benchmarks/catalog/verify-02b": 0,
+    "benchmarks/rooms/audit-playback": 0,
+    "benchmarks/rooms/verify-06b-dual-browser": 0,
+    "evals/agent/run-eval": 0,
+    "evals/recommend/run-eval": 0,
+    "benchmarks/rooms/verify-03-dual-instance": 0,
+    "evals/dj/run-eval": 0,
+    "benchmarks/catalog/bench-first-play": 0,
+    "live": 1,
+    "catalog": 0,
+    "legacywait": 0,
+    "strict": 0,
+    "strictlive": 1,
+    "Room06bBoundaryIT h2": 1,
+    "Room06bBoundaryIT pg": 1,
+    "reverify": 0,
+    "repeat-pg": 1,
+    "restart": 0,
+    "source": 1
+  },
+  "defaultRegression": "Tests run: 47, Failures: 0, Errors: 0, Skipped: 0",
+  "playback": {
+    "agent": {
+      "directGet": "empty",
+      "ticketRange": 206,
+      "magic": "RIFF",
+      "personalStreamOk": true,
+      "queueIndex": 1
+    },
+    "dj": {
+      "directGet": "empty",
+      "ticketRange": 206,
+      "magic": "RIFF",
+      "personalStreamOk": true,
+      "queueIndex": 2
+    },
+    "timeSync": 200,
+    "timeSyncStampOk": true
+  },
+  "browser": {
+    "strict": [
+      "CHECK 1 PASS: Both browsers entered room, pt-service/TIME=200",
+      "CHECK 2 PASS: Agent track playing via personal blob: stream on BOTH browsers { alice: '0s->0.38s (dur=2s)', bob: '0s->0.376s (dur=2s)' }",
+      "CHECK 3 PASS: AI DJ track playing via personal blob: stream on BOTH browsers { alice: '0s->0.371s (dur=2s)', bob: '0s->0.372s (dur=2s)' }",
+      "CHECK 4 PASS: Seek synchronized across both browsers { aliceSec: 5.327, bobSec: 5.059 }",
+      "CHECK 5 PASS: Bob auth loss paused ONLY Bob; Alice played undisturbed { aliceSec: '0s->0.953s', bobBanner: '录音不存在或无访问权限恢复跟听' }",
+      "CHECK 6 PASS: Bob recovered via 恢复跟听 button and caught up to new track { aliceSec: 2.986, bobSec: '2s->2.456s' }",
+      "CHECK 7 PASS: Reconnect restored consistent queue snapshot and personal playback { aliceSec: 3.513, bobSec: 3.313 }"
+    ],
+    "liveUnshare": [
+      {
+        "ticketStatus": 403,
+        "ownerTime": [
+          1.096,
+          4.61
+        ],
+        "ownerPaused": false,
+        "ownerBanner": false,
+        "uploaderTime": [
+          1,
+          4.439
+        ],
+        "uploaderPaused": false,
+        "sameTrack": true
+      },
+      {
+        "ticketStatus": 403,
+        "ownerTime": [
+          1.506,
+          5.022
+        ],
+        "ownerPaused": false,
+        "ownerBanner": false,
+        "uploaderTime": [
+          1.29,
+          4.806
+        ],
+        "uploaderPaused": false,
+        "sameTrack": true
+      }
+    ],
+    "refill": [
+      {
+        "title": "public-init.wav",
+        "source": "removed"
+      },
+      {
+        "title": "public-init.wav",
+        "source": "removed"
+      }
+    ],
+    "sha256": "5886A97419E1D90467DCFD1610AD1D934D424C17D11C13F08EEA99A6652D2902"
+  },
+  "performance": {
+    "sync": {
+      "rooms": 20,
+      "renamesPerRoom": 50,
+      "total": 1000,
+      "delivered": 1000,
+      "lost": 0,
+      "duplicates": 0,
+      "unauthorizedAccepted": 0,
+      "p50": 12.12,
+      "p95": 21.17,
+      "p99": 33.15,
+      "max": 44.95,
+      "totalMs": 817.7,
+      "pass": true
+    },
+    "twoSwitchSync": {
+      "rooms": 20,
+      "renamesPerRoom": 50,
+      "total": 1000,
+      "delivered": 1000,
+      "lost": 0,
+      "duplicates": 0,
+      "unauthorizedAccepted": 0,
+      "p50": 15.53,
+      "p95": 23.81,
+      "p99": 35.5,
+      "max": 51.59,
+      "totalMs": 986.6,
+      "pass": true
+    },
+    "restart": {
+      "restartMs": 4449,
+      "afterHealthMs": 210,
+      "sha256": "96F0ECD49F27B6DEFD4CA4D99D45E0CE0FF5A7BD5DC66CAD3ADA7A02ED84D9EA"
+    },
+    "agent": {
+      "samples": 21,
+      "p50": 8,
+      "p95": 16,
+      "max": 20,
+      "thresholdP95Ms": 500
+    },
+    "recommend": {
+      "rounds": 5,
+      "requestsPerRound": 20,
+      "totalHotRequests": 100,
+      "cacheHits": 100,
+      "roundP95s": [
+        5.92,
+        5.08,
+        3.67,
+        4.44,
+        3.6
+      ],
+      "p50": 3.6,
+      "p95": 5.44,
+      "max": 16.7,
+      "thresholdP95Ms": 300
+    },
+    "dj": {
+      "rounds": 5,
+      "skipsPerModePerRound": 20,
+      "totalLostManual": 0,
+      "djOffP95Ms": {
+        "values": [
+          16.25,
+          16.23,
+          16.1,
+          16.22,
+          16.09
+        ],
+        "median": 16.22
+      },
+      "djOnP95Ms": {
+        "values": [
+          16.06,
+          16.14,
+          16.03,
+          16.06,
+          16.03
+        ],
+        "median": 16.06
+      },
+      "p95Ratio": 0.99,
+      "thresholdRatioMax": 1.2,
+      "rawRounds": [
+        {
+          "round": 1,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.59,
+              "p95": 16.25,
+              "max": 16.31
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.57,
+              "p95": 16.06,
+              "max": 16.08
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "order": "DJ_ON_FIRST",
+          "results": [
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.52,
+              "p95": 16.14,
+              "max": 31.11
+            },
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.49,
+              "p95": 16.23,
+              "max": 16.26
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.11,
+              "p95": 16.1,
+              "max": 16.2
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.53,
+              "p95": 16.03,
+              "max": 16.05
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "order": "DJ_ON_FIRST",
+          "results": [
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.46,
+              "p95": 16.06,
+              "max": 16.32
+            },
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.5,
+              "p95": 16.22,
+              "max": 16.6
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "order": "DJ_OFF_FIRST",
+          "results": [
+            {
+              "mode": "DJ_OFF",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.47,
+              "p95": 16.09,
+              "max": 16.54
+            },
+            {
+              "mode": "DJ_ON",
+              "skips": 20,
+              "lostManual": 0,
+              "p50": 15.36,
+              "p95": 16.03,
+              "max": 16.22
+            }
+          ]
+        }
+      ]
+    },
+    "firstPlay": {
+      "rounds": 5,
+      "samplesPerModePerRound": 12,
+      "failures": 0,
+      "directP95Ms": {
+        "values": [
+          128.6,
+          110,
+          105.2,
+          115.9,
+          103.5
+        ],
+        "median": 110
+      },
+      "controlledSelfHostedP95Ms": {
+        "values": [
+          128,
+          126.7,
+          105.3,
+          159,
+          106.1
+        ],
+        "median": 126.7
+      },
+      "p95Ratio": 1.152,
+      "thresholdRatioMax": 1.2,
+      "rawRounds": [
+        {
+          "round": 1,
+          "order": "direct_THEN_controlled",
+          "modes": {
+            "direct": {
+              "samples": 12,
+              "p50": 106.1,
+              "p95": 128.6,
+              "max": 128.6
+            },
+            "controlled": {
+              "samples": 12,
+              "p50": 104.1,
+              "p95": 128,
+              "max": 128
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": "controlled_THEN_direct",
+          "modes": {
+            "controlled": {
+              "samples": 12,
+              "p50": 98.4,
+              "p95": 126.7,
+              "max": 126.7
+            },
+            "direct": {
+              "samples": 12,
+              "p50": 101.1,
+              "p95": 110,
+              "max": 110
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": "direct_THEN_controlled",
+          "modes": {
+            "direct": {
+              "samples": 12,
+              "p50": 95.9,
+              "p95": 105.2,
+              "max": 105.2
+            },
+            "controlled": {
+              "samples": 12,
+              "p50": 98.7,
+              "p95": 105.3,
+              "max": 105.3
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": "controlled_THEN_direct",
+          "modes": {
+            "controlled": {
+              "samples": 12,
+              "p50": 100.4,
+              "p95": 159,
+              "max": 159
+            },
+            "direct": {
+              "samples": 12,
+              "p50": 103.5,
+              "p95": 115.9,
+              "max": 115.9
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": "direct_THEN_controlled",
+          "modes": {
+            "direct": {
+              "samples": 12,
+              "p50": 99.8,
+              "p95": 103.5,
+              "max": 103.5
+            },
+            "controlled": {
+              "samples": 12,
+              "p50": 97.5,
+              "p95": 106.1,
+              "max": 106.1
+            }
+          }
+        }
+      ]
+    }
+  }
+}
