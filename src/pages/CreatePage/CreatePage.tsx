@@ -35,11 +35,8 @@ export default function CreatePage() {
   const busy = status !== "idle"
   const normalizedRoomName = useMemo(() => isPersistent ? roomName.trim().slice(0, 30) : "", [isPersistent, roomName])
   const roomNameHasError = isPersistent && roomName.length > 0 && !roomName.trim()
-  const linkIsValid = useMemo(() => {
-    const value = inputValue.trim()
-    if (value.length < 10) return false
-    return /^https?:\/\/[\w.-]*\w{1,32}\.\w{2,6}\S*$/i.test(value)
-  }, [inputValue])
+  const extractedLink = useMemo(() => util.extractFirstHttpUrl(inputValue), [inputValue])
+  const linkIsValid = Boolean(extractedLink)
   const canSubmit = linkIsValid && !roomNameHasError
   const linkHasError = linkTouched && inputValue.trim().length > 0 && !linkIsValid
 
@@ -66,24 +63,25 @@ export default function CreatePage() {
     setStatus("creating")
     const res = await createRoom(content, isPersistent, normalizedRoomName)
     if (res?.code !== "0000" || !res.data?.roomId) {
-      setPageError(fromQuery
+      setPageError(res?.showMsg || (fromQuery
         ? "创建房间失败，不妨手动粘贴单集链接以创建房间。"
-        : "房间创建失败，请稍后重试或更换内容。", fromQuery)
+        : "房间创建失败，请稍后重试或更换内容。"), fromQuery)
       return
     }
     navigate(`/room/${encodeURIComponent(res.data.roomId)}`, { replace: true })
   }
 
   const createByLink = async (link: string, fromQuery = false) => {
+    const targetLink = util.extractFirstHttpUrl(link) || link.trim()
     setErrorMessage("")
     setPartialFailures([])
     setStatus("parsing")
     try {
-      const res = await parseText(link)
+      const res = await parseText(targetLink)
       if (res?.code !== "0000" || !res.data) {
-        setPageError(fromQuery
+        setPageError(res?.showMsg || (fromQuery
           ? "创建房间失败，不妨手动粘贴单集链接以创建房间。"
-          : "解析失败，请稍后重新尝试或更换链接。", fromQuery)
+          : "解析失败，请稍后重新尝试或更换链接。"), fromQuery)
         return
       }
       await createByContent(res.data, fromQuery)
@@ -99,10 +97,10 @@ export default function CreatePage() {
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
-    if (!canSubmit || busy) return
+    if (!canSubmit || busy || !extractedLink) return
     setLinkTouched(true)
     inputRef.current?.blur()
-    void createByLink(inputValue.trim())
+    void createByLink(extractedLink)
   }
 
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -197,10 +195,11 @@ export default function CreatePage() {
                   id="content-link"
                   className={`create-input link-input${linkHasError ? " has-error" : ""}`}
                   value={inputValue}
-                  placeholder="粘贴完整的 http 或 https 链接"
-                  type="url"
+                  placeholder="粘贴链接或直接粘贴网易云、小宇宙等 App 的分享文案"
+                  type="text"
+                  inputMode="url"
                   maxLength={1000}
-                  autoComplete="url"
+                  autoComplete="off"
                   disabled={busy}
                   aria-invalid={linkHasError}
                   aria-describedby="content-link-help content-link-error"
@@ -210,9 +209,9 @@ export default function CreatePage() {
                     if (errorMessage) setErrorMessage("")
                   }}
                 />
-                <p id="content-link-help" className="field-help">支持单曲、歌单和播客链接，创建后再邀请朋友加入。</p>
+                <p id="content-link-help" className="field-help">支持网易云单曲/歌单/播客、小宇宙、Apple Podcast、RSS 源与直链音频，可直接粘贴带标题的分享文案。</p>
                 <p id="content-link-error" className={`field-error${linkHasError ? " is-visible" : ""}`} role="alert">
-                  {linkHasError ? "请输入完整的 http 或 https 链接。" : ""}
+                  {linkHasError ? "未检测到有效的 http 或 https 链接，请重新粘贴。" : ""}
                 </p>
                 <PtButton
                   text={status === "parsing" ? "正在解析…" : status === "creating" ? "正在创建…" : "解析并创建房间"}
@@ -354,6 +353,8 @@ function getTargetLink(params: URLSearchParams): string {
   for (const key of keys) {
     const value = params.get(key)
     if (!value) continue
+    const httpUrl = util.extractFirstHttpUrl(value)
+    if (httpUrl) return httpUrl
     const urls = util.getUrls(value)
     if (urls.length > 0) return urls[0]
   }

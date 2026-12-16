@@ -58,6 +58,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm run --if-present test:prod-hardening
           npm run --if-present test:netease-openapi
           npm run --if-present test:netease-auth
 

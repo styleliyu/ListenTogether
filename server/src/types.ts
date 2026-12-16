@@ -183,6 +183,7 @@ export interface RoRes {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   participants: ParticipantClient[]
   guestId?: string
   iamOwner?: "Y" | "N"
@@ -218,6 +219,7 @@ export interface RoomStatus {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   everyoneCanOperatePlayer?: "Y" | "N"
   permissions?: RoomPermissionConfig
   content?: ContentData
@@ -262,6 +264,8 @@ export interface ReqOperatePlayer extends ReqBase {
   playStatus: PlayStatus
   speedRate: SpeedRate
   contentStamp: number
+  playEpoch?: number
+  itemId?: string
   everyoneCanOperatePlayer?: "Y" | "N"
 }
 
@@ -274,6 +278,8 @@ export interface ReqAdvanceQueue extends ReqBase {
   operateType: "ADVANCE_QUEUE"
   direction: "next" | "prev" | "auto"
   fromIndex: number
+  fromItemId?: string
+  playEpoch?: number
 }
 
 export interface ReqSetPlayMode extends ReqBase {
@@ -319,5 +325,7 @@ export interface RequestContext {
 
 export interface PtWebSocket extends WebSocket {
   roomId?: string
+  clientId?: string
+  guestId?: string
   createStamp?: number
 }

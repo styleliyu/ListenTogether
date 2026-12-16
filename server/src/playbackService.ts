@@ -10,8 +10,12 @@ export function canOperatePlayer(room: Room, clientId: string, defaultRoomCfg: R
   return canControlPlayback(room, clientId, defaultRoomCfg)
 }
 
-export function shouldIgnoreRapidSameOperator(room: Room, guestId: string, operateStamp: number): boolean {
-  return guestId === room.operator && operateStamp - room.operateStamp < MIN_DURATION_FOR_A_PERSON
+export function shouldIgnoreRapidSameOperator(room: Room, guestId: string, serverNow: number, clientStamp?: number): boolean {
+  let debounceStamp = serverNow
+  if (typeof clientStamp === "number" && Number.isFinite(clientStamp) && clientStamp > serverNow && clientStamp <= serverNow + 2000) {
+    debounceStamp = clientStamp
+  }
+  return guestId === room.operator && debounceStamp - room.operateStamp < MIN_DURATION_FOR_A_PERSON
 }
 
 export function buildPlaybackUpdate(input: {
@@ -21,12 +25,14 @@ export function buildPlaybackUpdate(input: {
   guestId: string
   isOwner: boolean
   defaultRoomCfg: RoomConfig
+  serverNow: number
+  playEpoch: number
 }): { patch: Partial<Room>; roomStatus: RoomStatus } {
-  const { room, roomId, req, guestId, isOwner, defaultRoomCfg } = input
+  const { room, roomId, req, guestId, isOwner, defaultRoomCfg, serverNow, playEpoch } = input
   const roomCfg = normalizeRoomConfig(room.config || defaultRoomCfg)
   const newRoomCfg = { ...roomCfg }
-  const contentStamp = toPlaybackMs(req.contentStamp)
-  const operateStamp = toTimestampMs(req["x-pt-stamp"])
+  const contentStamp = toPlaybackMs(Math.max(0, req.contentStamp))
+  const operateStamp = toTimestampMs(serverNow)
   const patch: Partial<Room> = {
     playStatus: req.playStatus,
     speedRate: req.speedRate,
@@ -41,6 +47,7 @@ export function buildPlaybackUpdate(input: {
     speedRate: req.speedRate,
     contentStamp,
     operateStamp,
+    playEpoch,
     operator: guestId
   }
 

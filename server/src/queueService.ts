@@ -161,7 +161,8 @@ export function buildQueueRoomStatus(
   roomId: string,
   room: Room,
   queue: RoomQueue,
-  operator: string
+  operator: string,
+  playEpoch?: number
 ): RoomStatus {
   const normalizedQueue = normalizeQueue(queue) || queue
   return {
@@ -171,6 +172,7 @@ export function buildQueueRoomStatus(
     speedRate: room.speedRate,
     contentStamp: room.contentStamp,
     operateStamp: room.operateStamp,
+    ...(typeof playEpoch === "number" ? { playEpoch } : {}),
     operator,
     queue: normalizedQueue,
     currentIndex: normalizedQueue.currentIndex,

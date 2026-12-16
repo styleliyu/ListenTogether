@@ -15,6 +15,8 @@ import type {
 
 const uploadRoot = path.resolve(process.env.UPLOAD_DIR || path.resolve(process.cwd(), "data", "uploads"))
 const allowedExts = new Set(["mp3", "m4a", "aac", "flac", "wav", "ogg", "wma", "dff"])
+const maxUploadFileMb = Math.max(1, Number(process.env.UPLOAD_MAX_FILE_MB) || 100)
+const maxUploadFiles = Math.max(1, Number(process.env.UPLOAD_MAX_FILES) || 30)
 
 fs.mkdirSync(uploadRoot, { recursive: true })
 
@@ -27,8 +29,12 @@ const storage = multer.diskStorage({
 })
 
 export const uploadMiddleware = multer({
-  storage
-}).array("files")
+  storage,
+  limits: {
+    fileSize: maxUploadFileMb * 1024 * 1024,
+    files: maxUploadFiles
+  }
+}).array("files", maxUploadFiles)
 
 export function handleUploadAudio(req: Request, res: Response): void {
   const files = Array.isArray(req.files) ? req.files as Express.Multer.File[] : []
@@ -131,9 +137,17 @@ export function handleUploadAudio(req: Request, res: Response): void {
 
 export function handleUploadError(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   console.error("upload audio failed", err instanceof Error ? err.message : err)
+  let showMsg = "音频上传失败，请确认文件可读取后重试。"
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      showMsg = `单个音频文件不能超过 ${maxUploadFileMb} MB。`
+    } else if (err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE") {
+      showMsg = `单次最多上传 ${maxUploadFiles} 个音频文件。`
+    }
+  }
   res.status(400).json({
     code: "E4000",
-    showMsg: "音频上传失败，请确认文件可读取后重试。"
+    showMsg
   } satisfies RequestRes)
 }
 

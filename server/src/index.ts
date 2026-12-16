@@ -83,6 +83,10 @@ app.post("/api/playlist-import/cancel", async (req, res) => {
     res.json({ code: "E4006", message: "房间已过期" })
     return
   }
+  if (!room.participants.some(person => person.nonce === clientId)) {
+    res.json({ code: "E4003", message: "成员不在当前房间" })
+    return
+  }
   if (!canImportPlaylist(room, clientId)) {
     res.json({ code: "E4003", message: "房主已关闭普通成员导入歌单权限" })
     return

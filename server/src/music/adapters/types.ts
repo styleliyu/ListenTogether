@@ -1,5 +1,5 @@
 export type MusicPlatform = "netease" | "tencent" | "kugou" | "kuwo" | "baidu"
-export type MusicResourceKind = "track" | "playlist" | "album"
+export type MusicResourceKind = "track" | "playlist" | "album" | "program"
 
 export interface MusicResource {
   platform: MusicPlatform

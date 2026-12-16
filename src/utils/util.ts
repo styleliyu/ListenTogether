@@ -136,7 +136,55 @@ const getUrls = (text: string): string[] => {
   }
 
   return results
-} 
+}
+
+const HTTP_URL_IN_TEXT_REG = /https?:\/\/[^\s<>"'`，。！？、；：（）【】《》“”‘’「」『』]+/gi
+
+const trimUrlTrailingPunctuation = (candidate: string): string => {
+  let out = candidate.trim()
+  while (out.length > 0) {
+    const last = out[out.length - 1]
+    if (/[.,;:!?'"\]}>]/.test(last)) {
+      out = out.slice(0, -1)
+      continue
+    }
+    if (last === ")") {
+      const opens = (out.match(/\(/g) || []).length
+      const closes = (out.match(/\)/g) || []).length
+      if (closes > opens) {
+        out = out.slice(0, -1)
+        continue
+      }
+    }
+    break
+  }
+  return out
+}
+
+const isValidHttpUrl = (candidate: string): boolean => {
+  try {
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false
+    const host = parsed.hostname
+    if (!host || host.length < 3) return false
+    if (!host.includes(".") && host !== "localhost") return false
+    return true
+  }
+  catch {
+    return false
+  }
+}
+
+const extractFirstHttpUrl = (text: string): string => {
+  if (!text) return ""
+  const matches = text.match(HTTP_URL_IN_TEXT_REG)
+  if (!matches) return ""
+  for (const raw of matches) {
+    const cleaned = trimUrlTrailingPunctuation(raw)
+    if (isValidHttpUrl(cleaned)) return cleaned
+  }
+  return ""
+}
 
 export default {
   waitMilli,
@@ -150,4 +198,5 @@ export default {
   getChineseCharNum,
   getLowerCaseNum,
   getUrls,
+  extractFirstHttpUrl,
 }

@@ -3,6 +3,7 @@ import crypto from "crypto"
 import fs from "fs"
 import path from "path"
 import type { ContentData, QueueItem, RequestRes, RoomQueue } from "../types"
+import { BROWSER_USER_AGENT, probeAudioRedirectUrl } from "../utils/safeFetch"
 import { parseMusicResourceWithAdapters } from "./adapters"
 import type { MusicPlatform, MusicResource, MusicResourceKind } from "./adapters"
 
@@ -13,11 +14,18 @@ interface TrackMeta {
   artist?: string
   album?: string
   imageUrl?: string
+  fee?: number
 }
 
 interface PlayUrl {
   url: string
   br?: number
+  isTrial?: boolean
+}
+
+interface TrackResolveResult {
+  content: ContentData | null
+  reason?: string
 }
 
 const MUSIC_TIMEOUT_MS = 8000
@@ -25,14 +33,15 @@ const KUGOU_HASH_RE = /^[A-Fa-f0-9]{16,64}$/
 const DEFAULT_QQ_COOKIE_FILE = "./data/qq-music-cookie.txt"
 const PLAY_URL_CACHE_MS = 30 * 60 * 1000
 const PLAY_URL_FAIL_COOLDOWN_MS = 30 * 1000
+const PLAY_URL_CACHE_MAX = 2000
 
-const playUrlCache = new Map<string, { expiresAt: number; content?: ContentData; failed?: boolean }>()
+const playUrlCache = new Map<string, { expiresAt: number; content?: ContentData; failed?: boolean; reason?: string }>()
 
 const http = axios.create({
   timeout: MUSIC_TIMEOUT_MS,
   maxRedirects: 5,
   headers: {
-    "User-Agent": "Mozilla/5.0 podcast-together music resolver",
+    "User-Agent": BROWSER_USER_AGENT,
     Accept: "*/*"
   }
 })
@@ -41,23 +50,24 @@ export async function parseMusicLink(link: string): Promise<RequestRes<ContentDa
   const resource = parseMusicResource(link)
   if (!resource) return null
 
+  if (resource.kind === "playlist") return parsePlaylist(resource)
+  if (resource.kind === "program") return parseNeteaseProgram(resource)
   if (resource.kind !== "track") {
-    if (resource.kind === "playlist") return parsePlaylist(resource)
     return {
       code: "E4004",
-      showMsg: "当前暂不支持专辑链接直接创建房间。"
+      showMsg: "当前暂不支持专辑链接直接创建房间，请粘贴单曲、歌单或播客链接。"
     }
   }
 
   try {
-    const data = await resolveTrackWithCache(resource)
-    if (!data?.audioUrl) {
+    const outcome = await resolveTrackWithCacheOutcome(resource)
+    if (!outcome.content?.audioUrl) {
       return {
         code: "E4004",
-        showMsg: "音乐播放地址解析失败，请更换单曲链接或稍后再试。"
+        showMsg: outcome.reason || "音乐播放地址解析失败，该歌曲可能需要会员或版权受限，请更换链接或使用本地上传。"
       }
     }
-    return { code: "0000", data }
+    return { code: "0000", data: outcome.content }
   } catch (err: any) {
     console.error("music link parse failed", err?.code || err?.message || err)
     return {
@@ -306,43 +316,142 @@ function parseBaidu(url: URL, linkUrl: string): MusicResource | null {
   return id ? { platform: "baidu", kind: "track", id, linkUrl } : null
 }
 
-async function resolveTrack(resource: MusicResource): Promise<ContentData | null> {
+async function resolveTrackOutcome(resource: MusicResource): Promise<TrackResolveResult> {
   if (resource.platform === "netease") return resolveNeteaseTrack(resource)
-  if (resource.platform === "tencent") return resolveTencentTrack(resource)
-  if (resource.platform === "kugou") return resolveKugouTrack(resource)
-  if (resource.platform === "kuwo") return resolveKuwoTrack(resource)
-  if (resource.platform === "baidu") return resolveBaiduTrack(resource)
-  return null
+  if (resource.platform === "tencent") return { content: await resolveTencentTrack(resource) }
+  if (resource.platform === "kugou") return { content: await resolveKugouTrack(resource) }
+  if (resource.platform === "kuwo") return { content: await resolveKuwoTrack(resource) }
+  if (resource.platform === "baidu") return { content: await resolveBaiduTrack(resource) }
+  return { content: null }
 }
 
-async function resolveTrackWithCache(resource: MusicResource): Promise<ContentData | null> {
+function prunePlayUrlCache(now: number): void {
+  if (playUrlCache.size < PLAY_URL_CACHE_MAX) return
+  for (const [k, v] of playUrlCache) {
+    if (v.expiresAt <= now) playUrlCache.delete(k)
+  }
+  while (playUrlCache.size >= PLAY_URL_CACHE_MAX) {
+    const oldest = playUrlCache.keys().next().value
+    if (oldest === undefined) break
+    playUrlCache.delete(oldest)
+  }
+}
+
+async function resolveTrackWithCacheOutcome(resource: MusicResource): Promise<TrackResolveResult> {
   const key = trackCacheKey(resource)
   const cached = playUrlCache.get(key)
   const now = Date.now()
-  if (cached && cached.expiresAt > now) return cached.failed ? null : cached.content || null
+  if (cached && cached.expiresAt > now) {
+    return cached.failed
+      ? { content: null, reason: cached.reason }
+      : { content: cached.content || null }
+  }
   if (cached) playUrlCache.delete(key)
 
-  const content = await resolveTrack(resource)
-  if (content?.audioUrl) {
-    playUrlCache.set(key, { expiresAt: now + PLAY_URL_CACHE_MS, content })
-    return content
+  const outcome = await resolveTrackOutcome(resource)
+  prunePlayUrlCache(now)
+  if (outcome.content?.audioUrl) {
+    playUrlCache.set(key, { expiresAt: now + PLAY_URL_CACHE_MS, content: outcome.content })
+    return outcome
   }
 
-  playUrlCache.set(key, { expiresAt: now + PLAY_URL_FAIL_COOLDOWN_MS, failed: true })
-  return null
+  playUrlCache.set(key, { expiresAt: now + PLAY_URL_FAIL_COOLDOWN_MS, failed: true, reason: outcome.reason })
+  return outcome
+}
+
+async function resolveTrackWithCache(resource: MusicResource): Promise<ContentData | null> {
+  const outcome = await resolveTrackWithCacheOutcome(resource)
+  return outcome.content
 }
 
 function trackCacheKey(resource: MusicResource): string {
-  return `${resource.platform}:${resource.id || resource.linkUrl}`
+  return `${resource.platform}:${resource.kind}:${resource.id || resource.linkUrl}`
 }
 
-async function resolveNeteaseTrack(resource: MusicResource): Promise<ContentData | null> {
+async function parseNeteaseProgram(resource: MusicResource): Promise<RequestRes<ContentData>> {
+  try {
+    const res = await http.get("https://music.163.com/api/dj/program/detail", {
+      params: { id: resource.id },
+      headers: getNeteaseHeaders()
+    })
+    const program = parseMaybeJson(res.data)?.program
+    const mainSongId = program?.mainSong?.id ? String(program.mainSong.id) : ""
+    if (!mainSongId) {
+      return {
+        code: "E4004",
+        showMsg: "未找到该网易云播客声音信息，请确认链接是否为具体单集（而非电台主页）。"
+      }
+    }
+    const playUrl = await getNeteasePlayUrl(mainSongId)
+    if (!playUrl.url || playUrl.isTrial) {
+      const titleLabel = cleanMetaText(program?.name) ? `《${cleanMetaText(program?.name)}》` : "该播客声音"
+      return {
+        code: "E4004",
+        showMsg: `${titleLabel}需要会员或未开放外部播放，暂无法解析。`
+      }
+    }
+    const title = cleanMetaText(program?.name) || cleanMetaText(program?.mainSong?.name) || "网易云播客"
+    const seriesName = cleanMetaText(program?.radio?.name) || cleanMetaText(program?.dj?.nickname) || "网易云播客"
+    const imageUrl = program?.coverUrl || program?.radio?.picUrl || program?.mainSong?.album?.picUrl || ""
+    const description = cleanMetaText(program?.description)
+    const itemId = `netease_program:${resource.id}`
+    const item: QueueItem = {
+      id: itemId,
+      sourceType: "netease",
+      resourceId: mainSongId,
+      title,
+      artist: seriesName,
+      imageUrl,
+      linkUrl: resource.linkUrl,
+      audioUrl: playUrl.url
+    }
+    return {
+      code: "0000",
+      data: {
+        infoType: "podcast",
+        audioUrl: playUrl.url,
+        sourceType: "netease",
+        title,
+        description,
+        imageUrl,
+        linkUrl: resource.linkUrl,
+        seriesName,
+        queue: {
+          items: [item],
+          currentIndex: 0,
+          currentItemId: itemId,
+          playMode: "sequence"
+        }
+      }
+    }
+  } catch (err: any) {
+    console.error("netease program parse failed", err?.code || err?.message || err)
+    return {
+      code: "E4004",
+      showMsg: "网易云播客解析失败，请稍后重试或更换单集链接。"
+    }
+  }
+}
+
+async function resolveNeteaseTrack(resource: MusicResource): Promise<TrackResolveResult> {
   const [meta, playUrl] = await Promise.all([
     getNeteaseMeta(resource.id),
     getNeteasePlayUrl(resource.id)
   ])
-  if (!playUrl.url) return null
-  return toContent(resource, playUrl.url, meta)
+  if (!playUrl.url || playUrl.isTrial) {
+    const label = cleanMetaText(meta.title) ? `《${cleanMetaText(meta.title)}》` : "该网易云歌曲"
+    if (playUrl.isTrial || meta.fee === 1 || meta.fee === 4) {
+      return {
+        content: null,
+        reason: `${label}需要网易云会员或版权受限，暂无法直接解析完整音频，可更换免费公开曲目、播客链接或上传本地音乐。`
+      }
+    }
+    return {
+      content: null,
+      reason: `${label}暂无可用直链播放地址，可能存在版权或地区限制。`
+    }
+  }
+  return { content: toContent(resource, playUrl.url, meta) }
 }
 
 async function getNeteaseMeta(songId: string): Promise<TrackMeta> {
@@ -358,7 +467,8 @@ async function getNeteaseMeta(songId: string): Promise<TrackMeta> {
       title: song?.name,
       artist: Array.isArray(song?.artists) ? song.artists.map((v: any) => v.name).filter(Boolean).join(" / ") : "",
       album: song?.album?.name,
-      imageUrl: song?.album?.picUrl || song?.album?.blurPicUrl
+      imageUrl: song?.album?.picUrl || song?.album?.blurPicUrl,
+      fee: typeof song?.fee === "number" ? song.fee : undefined
     }
   } catch {
     return {}
@@ -366,26 +476,105 @@ async function getNeteaseMeta(songId: string): Promise<TrackMeta> {
 }
 
 async function getNeteasePlayUrl(songId: string): Promise<PlayUrl> {
-  const res = await http.get("https://music.163.com/api/song/enhance/player/url", {
-    params: {
-      id: songId,
-      ids: `[${songId}]`,
-      br: 320000
-    },
-    headers: getNeteaseHeaders()
-  })
-  const item = parseMaybeJson(res.data)?.data?.[0]
-  return { url: item?.url || "", br: item?.br ? item.br / 1000 : undefined }
+  let trialCandidate: PlayUrl | null = null
+
+  try {
+    const res = await http.get("https://music.163.com/api/song/enhance/player/url", {
+      params: {
+        id: songId,
+        ids: `[${songId}]`,
+        br: 320000
+      },
+      headers: getNeteaseHeaders()
+    })
+    const item = parseMaybeJson(res.data)?.data?.[0]
+    if (item?.url) {
+      const isTrial = Boolean(item?.freeTrialInfo)
+      if (!isTrial) return { url: item.url, br: item?.br ? item.br / 1000 : undefined }
+      trialCandidate = { url: item.url, br: item?.br ? item.br / 1000 : undefined, isTrial: true }
+    }
+  } catch {}
+
+  try {
+    const res = await http.get("https://interface.music.163.com/api/song/enhance/player/url/v1", {
+      params: {
+        ids: `[${songId}]`,
+        level: "standard",
+        encodeType: "mp3"
+      },
+      headers: {
+        Referer: "https://music.163.com/",
+        Cookie: "os=pc"
+      }
+    })
+    const item = parseMaybeJson(res.data)?.data?.[0]
+    if (item?.url) {
+      const isTrial = Boolean(item?.freeTrialInfo)
+      if (!isTrial) return { url: item.url, br: item?.br ? item.br / 1000 : undefined }
+      if (!trialCandidate) trialCandidate = { url: item.url, br: item?.br ? item.br / 1000 : undefined, isTrial: true }
+    }
+  } catch {}
+
+  try {
+    const outerUrl = await probeAudioRedirectUrl(
+      `https://music.163.com/song/media/outer/url?id=${encodeURIComponent(songId)}.mp3`,
+      { Referer: "https://music.163.com/" }
+    )
+    if (outerUrl) return { url: outerUrl }
+  } catch {}
+
+  return trialCandidate || { url: "" }
 }
 
 async function getNeteasePlaylistItems(playlistId: string): Promise<QueueItem[]> {
-  const res = await http.get("https://music.163.com/api/v6/playlist/detail", {
-    params: { id: playlistId },
-    headers: getNeteaseHeaders()
-  })
-  const tracks = parseMaybeJson(res.data)?.playlist?.tracks
-  if (!Array.isArray(tracks)) return []
-  return tracks.map((song: any) => ({
+  let playlist: any = null
+  for (const endpoint of ["https://music.163.com/api/v6/playlist/detail", "https://music.163.com/api/playlist/detail"]) {
+    try {
+      const res = await http.get(endpoint, {
+        params: { id: playlistId, n: 200 },
+        headers: getNeteaseHeaders()
+      })
+      const candidate = parseMaybeJson(res.data)?.playlist || parseMaybeJson(res.data)?.result
+      if (candidate && (Array.isArray(candidate.tracks) || Array.isArray(candidate.trackIds))) {
+        playlist = candidate
+        break
+      }
+    } catch {}
+  }
+  if (!playlist) return []
+
+  const rawTracks: any[] = Array.isArray(playlist.tracks) ? playlist.tracks : []
+  const byId = new Map<string, any>()
+  for (const song of rawTracks) {
+    if (song?.id) byId.set(String(song.id), song)
+  }
+
+  const trackIds: string[] = Array.isArray(playlist.trackIds)
+    ? playlist.trackIds.map((entry: any) => String(entry?.id || "")).filter(Boolean).slice(0, 200)
+    : Array.from(byId.keys())
+
+  const missingIds = trackIds.filter(id => !byId.has(id))
+  for (let i = 0; i < missingIds.length; i += 50) {
+    const batch = missingIds.slice(i, i + 50)
+    try {
+      const res = await http.get("https://music.163.com/api/song/detail", {
+        params: { ids: `[${batch.join(",")}]` },
+        headers: getNeteaseHeaders()
+      })
+      const songs = parseMaybeJson(res.data)?.songs
+      if (Array.isArray(songs)) {
+        for (const song of songs) {
+          if (song?.id) byId.set(String(song.id), song)
+        }
+      }
+    } catch {}
+  }
+
+  const orderedSongs = trackIds.length
+    ? trackIds.map(id => byId.get(id)).filter(Boolean)
+    : rawTracks
+
+  return orderedSongs.map((song: any) => ({
     id: `netease:${song.id}`,
     sourceType: "netease",
     resourceId: String(song.id),
@@ -399,7 +588,6 @@ async function getNeteasePlaylistItems(playlistId: string): Promise<QueueItem[]>
 function getNeteaseHeaders(): Record<string, string> {
   return {
     Referer: "https://music.163.com/",
-    Host: "music.163.com",
     Cookie: "os=pc"
   }
 }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="一起听 AllCanListen">
+  <defs>
+    <radialGradient id="acl-bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#26231e"/>
+      <stop offset="100%" stop-color="#161616"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#acl-bg)"/>
+  <g fill="none" stroke-width="7.2" stroke-linecap="round">
+    <path d="M 58.7 98.1 A 38 38 0 1 1 77.0 24.8" stroke="#DE9F42"/>
+    <path d="M 48.6 82.4 A 24 24 0 0 1 62.3 40.1" stroke="#DE9F42"/>
+    <path d="M 69.3 29.9 A 38 38 0 1 1 51.0 103.2" stroke="#F4F2EE"/>
+    <path d="M 79.4 45.6 A 24 24 0 0 1 65.7 87.9" stroke="#F4F2EE"/>
+  </g>
+  <circle cx="64" cy="64" r="7.6" fill="#F1C680"/>
+</svg>

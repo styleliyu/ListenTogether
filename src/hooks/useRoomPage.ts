@@ -57,6 +57,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   const nickNameRef = useRef("")
   const localIdRef = useRef("")
   const guestIdRef = useRef("")
+  const playEpochRef = useRef<number | undefined>(undefined)
   const latestStatusRef = useRef<RoomStatus | null>(null)
   const timeoutCollectRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const heartbeatNumRef = useRef(0)
@@ -164,6 +165,9 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
   }, [audio, canControlPlayback, showOperateFailed, store, suppressLocalPlaybackReport])
 
   const applyRoomStatus = useCallback((status: RoomStatus): RoomStatusClassification => {
+    if (typeof status.playEpoch === "number" && Number.isFinite(status.playEpoch)) {
+      playEpochRef.current = status.playEpoch
+    }
     const classification = classifyRoomStatus(status)
     const current = store.getState().pageData
     const patch: Partial<typeof current> = {}
@@ -191,13 +195,20 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       store.getState().applyPermissions(status.permissions, status.everyoneCanOperatePlayer)
     }
 
+    if (status.content && !status.content.audioUrl) {
+      suppressLocalPlaybackReport()
+      audio.playStatusRef.current = "PAUSED"
+      audio.destroyPlayer()
+      return classification
+    }
+
     if (classification.trackChanged) {
       suppressLocalPlaybackReport()
       audio.playStatusRef.current = "PAUSED"
       createPlayer()
     }
     return classification
-  }, [audio.playStatusRef, classifyRoomStatus, createPlayer, store, suppressLocalPlaybackReport])
+  }, [audio, classifyRoomStatus, createPlayer, store, suppressLocalPlaybackReport])
 
   const applyRemotePlaybackRate = useCallback((speedRate: string) => {
     const remoteRate = Number(speedRate || 1)
@@ -285,7 +296,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
         leaveRoom(false)
         return
       }
-      store.getState().patchPageData({ roomName: info.roomName || "" })
+      if (typeof info.roomName === "string") store.getState().patchPageData({ roomName: info.roomName })
       store.getState().applyPermissions(info.permissions, info.everyoneCanOperatePlayer)
       store.getState().applyOwnerGuestId(info.ownerGuestId, guestIdRef.current)
       return
@@ -367,6 +378,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
 
     const roRes = res.data
     guestIdRef.current = roRes.guestId || ""
+    playEpochRef.current = typeof roRes.playEpoch === "number" ? roRes.playEpoch : undefined
     store.getState().patchPageData({
       state: 3,
       content: roRes.content,
@@ -443,6 +455,7 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
             operator: roRes.operator,
             contentStamp: roRes.contentStamp,
             operateStamp: roRes.operateStamp,
+            playEpoch: roRes.playEpoch,
             queue: roRes.queue,
             currentIndex: roRes.currentIndex,
             currentItemId: roRes.currentItemId,
@@ -473,6 +486,8 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
         playStatus: audio.playStatusRef.current,
         speedRate: String(audio.localPlaybackRateRef.current || 1),
         contentStamp,
+        ...(typeof playEpochRef.current === "number" ? { playEpoch: playEpochRef.current } : {}),
+        ...(data.queue?.currentItemId ? { itemId: data.queue.currentItemId } : {}),
         ...(data.amIOwner ? { everyoneCanOperatePlayer: data.everyoneCanOperatePlayer } : {}),
       })
     }, COLLECT_TIMEOUT)
@@ -485,6 +500,8 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       operateType: "ADVANCE_QUEUE",
       direction,
       fromIndex: data.queue.currentIndex,
+      ...(data.queue.currentItemId ? { fromItemId: data.queue.currentItemId } : {}),
+      ...(typeof playEpochRef.current === "number" ? { playEpoch: playEpochRef.current } : {}),
     })
   }
 
@@ -545,8 +562,13 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
 
   const onAppendQueueByLink = useCallback(async () => {
     if (!canManageQueue() && !canImportPlaylist()) return showOperateFailed("房主已关闭普通成员添加歌曲或导入歌单权限。")
-    const link = window.prompt("粘贴单曲或歌单链接")
-    if (!link) return
+    const rawInput = window.prompt("粘贴单曲、歌单或播客链接（可直接粘贴 App 分享文案）")
+    if (!rawInput) return
+    const link = util.extractFirstHttpUrl(rawInput)
+    if (!link) {
+      window.alert("未检测到有效的 http 或 https 链接，请重新粘贴。")
+      return
+    }
     const res = await requestParse(link)
     if (!res || res.code !== "0000" || !res.data?.audioUrl) {
       window.alert(res?.showMsg || "链接解析失败，请更换链接后再试。")
@@ -557,15 +579,32 @@ export function useRoomPage(playerEl: RefObject<HTMLElement>) {
       window.alert("没有找到可播放的歌曲。")
       return
     }
-    sendWs({ operateType: "APPEND_QUEUE", items })
-    if (res.data.pendingPlaylistImport?.link) {
-      playlistImportPanelTouchedRef.current = false
-      store.getState().patchPageData({
-        playlistImportMessage: `已加入 ${items.length} 首，剩余歌曲后台加载中`,
-        playlistImportCollapsed: false,
-      })
-      if (canImportPlaylist()) sendWs({ operateType: "IMPORT_PLAYLIST", link: res.data.pendingPlaylistImport.link })
+    const pendingPlaylistLink = res.data.pendingPlaylistImport?.link
+    if (pendingPlaylistLink) {
+      if (!canImportPlaylist() && !canManageQueue()) {
+        showOperateFailed("房主已关闭普通成员导入歌单或管理队列权限。")
+        return
+      }
+      if (canManageQueue()) {
+        sendWs({ operateType: "APPEND_QUEUE", items })
+      }
+      if (canImportPlaylist()) {
+        playlistImportPanelTouchedRef.current = false
+        store.getState().patchPageData({
+          playlistImportMessage: canManageQueue()
+            ? `已加入 ${items.length} 首，剩余歌曲后台加载中`
+            : "歌单已开始后台导入",
+          playlistImportCollapsed: false,
+        })
+        sendWs({ operateType: "IMPORT_PLAYLIST", link: pendingPlaylistLink })
+      }
+      return
     }
+    if (!canManageQueue()) {
+      showOperateFailed("房主已关闭普通成员添加单曲或管理队列权限。")
+      return
+    }
+    sendWs({ operateType: "APPEND_QUEUE", items })
   }, [canImportPlaylist, canManageQueue, sendWs, showOperateFailed, store])
 
   const onCancelPlaylistImport = useCallback(async () => {

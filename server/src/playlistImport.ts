@@ -2,6 +2,9 @@ import { roomRepo } from "./repositories"
 import { getPlaylistImportData, resolveQueueItemContent, toPlayableQueueItem } from "./music/musicAdapter"
 import { normalizeQueue, reconcileQueueCurrent } from "./queueService"
 import { appendRoomNotice } from "./roomNoticeService"
+import { canImportPlaylist } from "./permissionService"
+import { getRoomPlayEpoch, withRoomLock } from "./utils/roomLock"
+import { extractFirstHttpUrl, isShortLinkUrl, resolveRedirectUrl } from "./utils/safeFetch"
 import type { ContentData, FailedTrack, PlaylistImportProgress, QueueItem, RequestRes, ResToFe, Room, RoomQueue } from "./types"
 
 const IMPORT_DELAY_MIN_MS = 800
@@ -12,9 +15,11 @@ const QUEUE_STATUS_BROADCAST_INTERVAL_MS = 5000
 const QUEUE_STATUS_BROADCAST_BATCH_SIZE = 10
 
 // Playlist import owns progressive parsing, cancellation, progress broadcasts,
-// and failedTracks details. It must never append to deleted rooms.
+// and failedTracks details. It must never append to deleted rooms or after actor loses permission.
 interface PlaylistImportJob {
   roomId: string
+  actorClientId?: string
+  requireMemberInRoom: boolean
   link: string
   total: number
   parsedCount: number
@@ -38,9 +43,16 @@ export function setPlaylistImportBroadcaster(fn: RoomBroadcaster): void {
   broadcastToRoom = fn
 }
 
-export async function importPlaylistByLink(roomId: string, link: string): Promise<PlaylistImportProgress> {
+export async function importPlaylistByLink(roomId: string, rawLink: string, actorClientId?: string): Promise<PlaylistImportProgress> {
   const existing = activeJobs.get(roomId)
   if (existing?.running) return toProgress(existing, "progress", "歌单正在导入中")
+
+  let link = extractFirstHttpUrl(rawLink) || rawLink
+  if (isShortLinkUrl(link)) {
+    try {
+      link = await resolveRedirectUrl(link)
+    } catch {}
+  }
 
   const res = await getPlaylistImportData(link)
   if (!res || res.code !== "0000" || !res.data?.items.length) {
@@ -59,6 +71,8 @@ export async function importPlaylistByLink(roomId: string, link: string): Promis
 
   return startPlaylistImport({
     roomId,
+    actorClientId,
+    requireMemberInRoom: Boolean(actorClientId),
     link: res.data.link,
     items: res.data.items
   })
@@ -66,6 +80,8 @@ export async function importPlaylistByLink(roomId: string, link: string): Promis
 
 export function startPlaylistImport(input: {
   roomId: string
+  actorClientId?: string
+  requireMemberInRoom?: boolean
   link: string
   items: QueueItem[]
   importedItemIds?: string[]
@@ -77,6 +93,8 @@ export function startPlaylistImport(input: {
   const initialCount = importedIds.size
   const job: PlaylistImportJob = {
     roomId: input.roomId,
+    actorClientId: input.actorClientId,
+    requireMemberInRoom: Boolean(input.requireMemberInRoom),
     link: input.link,
     total: input.items.length,
     parsedCount: initialCount,
@@ -159,8 +177,11 @@ async function runPlaylistImport(job: PlaylistImportJob, items: QueueItem[]): Pr
       if (job.importedIds.has(item.id)) continue
 
       const room = await roomRepo.get(job.roomId)
-      if (!room || room.oState !== "OK") break
-      if (roomHasQueueItem(room, item)) {
+      if (!isJobAuthorizedForRoom(job, room)) {
+        abortUnauthorizedJob(job, room)
+        break
+      }
+      if (room && roomHasQueueItem(room, item)) {
         job.importedIds.add(item.id)
         job.parsedCount += 1
         job.successCount += 1
@@ -171,12 +192,15 @@ async function runPlaylistImport(job: PlaylistImportJob, items: QueueItem[]): Pr
 
       await sleep(randomDelay())
       if (job.cancelled || !job.running) break
-      if (!await isRoomImportable(job.roomId)) break
+      const preResolveRoom = await roomRepo.get(job.roomId)
+      if (!isJobAuthorizedForRoom(job, preResolveRoom)) {
+        abortUnauthorizedJob(job, preResolveRoom)
+        break
+      }
 
       try {
         const content = await resolveQueueItemContent(item)
         if (job.cancelled || !job.running) break
-        if (!await isRoomImportable(job.roomId)) break
 
         job.parsedCount += 1
         if (!content?.audioUrl) {
@@ -186,9 +210,11 @@ async function runPlaylistImport(job: PlaylistImportJob, items: QueueItem[]): Pr
         }
 
         const playable = toPlayableQueueItem(item, content)
-        const appended = await appendQueueItem(job.roomId, playable)
-        if (!await isRoomImportable(job.roomId)) break
-        if (appended) {
+        const appendResult = await appendQueueItemLocked(job, playable)
+        if (appendResult === "unauthorized") {
+          break
+        }
+        if (appendResult === "added") {
           job.importedIds.add(item.id)
           job.successCount += 1
           job.addedCount += 1
@@ -206,30 +232,61 @@ async function runPlaylistImport(job: PlaylistImportJob, items: QueueItem[]): Pr
       }
     }
 
-    if (!job.cancelled && await isRoomImportable(job.roomId)) {
-      job.running = false
-      await maybeBroadcastQueue(job, true)
-      broadcastProgress(job, "completed", `导入完成：成功 ${job.successCount} 首，失败 ${job.failedCount} 首`)
-      broadcastNotice(job.roomId, `导入完成：成功 ${job.successCount} 首，失败 ${job.failedCount} 首`)
+    if (!job.cancelled) {
+      const latestRoom = await roomRepo.get(job.roomId)
+      if (isJobAuthorizedForRoom(job, latestRoom)) {
+        job.running = false
+        await maybeBroadcastQueue(job, true)
+        broadcastProgress(job, "completed", `导入完成：成功 ${job.successCount} 首，失败 ${job.failedCount} 首`)
+        broadcastNotice(job.roomId, `导入完成：成功 ${job.successCount} 首，失败 ${job.failedCount} 首`)
+      }
     }
   } finally {
-    activeJobs.delete(job.roomId)
+    if (activeJobs.get(job.roomId) === job) {
+      activeJobs.delete(job.roomId)
+    }
   }
 }
 
-async function appendQueueItem(roomId: string, item: QueueItem): Promise<boolean> {
-  const room = await roomRepo.get(roomId)
+function isJobAuthorizedForRoom(job: PlaylistImportJob, room?: Room): boolean {
   if (!room || room.oState !== "OK") return false
+  if (!job.actorClientId) return true
+  if (job.requireMemberInRoom) {
+    const inRoom = (room.participants || []).some(p => p.nonce === job.actorClientId)
+    if (!inRoom) return false
+  }
+  return canImportPlaylist(room, job.actorClientId)
+}
 
-  const baseQueue: RoomQueue = normalizeQueue(room.queue)
-    || { items: [contentToQueueItem(room.content)], currentIndex: 0, playMode: "sequence" }
+function abortUnauthorizedJob(job: PlaylistImportJob, room?: Room): void {
+  if (job.cancelled) return
+  job.cancelled = true
+  job.running = false
+  if (room && room.oState === "OK") {
+    broadcastProgress(job, "cancelled", "发起人已离房或失去导入权限，已停止后续导入")
+    broadcastNotice(job.roomId, "发起人已离房或失去导入权限，歌单导入已停止")
+  }
+}
 
-  if (baseQueue.items.some(existing => sameQueueItem(existing, item))) return false
+async function appendQueueItemLocked(job: PlaylistImportJob, item: QueueItem): Promise<"added" | "duplicate" | "unauthorized"> {
+  return withRoomLock(job.roomId, async () => {
+    if (job.cancelled || !job.running) return "unauthorized"
+    const room = await roomRepo.get(job.roomId)
+    if (!isJobAuthorizedForRoom(job, room) || !room) {
+      abortUnauthorizedJob(job, room)
+      return "unauthorized"
+    }
 
-  const queue = reconcileQueueCurrent(baseQueue, { ...baseQueue, items: [...baseQueue.items, item] })
+    const baseQueue: RoomQueue = normalizeQueue(room.queue)
+      || { items: [contentToQueueItem(room.content)], currentIndex: 0, playMode: "sequence" }
 
-  await roomRepo.update(roomId, { queue })
-  return true
+    if (baseQueue.items.some(existing => sameQueueItem(existing, item))) return "duplicate"
+
+    const queue = reconcileQueueCurrent(baseQueue, { ...baseQueue, items: [...baseQueue.items, item] })
+
+    await roomRepo.update(job.roomId, { queue })
+    return "added"
+  })
 }
 
 function broadcastQueue(roomId: string, room: Room): void {
@@ -242,6 +299,7 @@ function broadcastQueue(roomId: string, room: Room): void {
       speedRate: room.speedRate,
       contentStamp: room.contentStamp,
       operateStamp: room.operateStamp,
+      playEpoch: getRoomPlayEpoch(roomId),
       operator: room.operator,
       queue: room.queue,
       currentIndex: room.queue?.currentIndex,

@@ -144,6 +144,7 @@ export interface RoRes {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   participants: Participant[]
   guestId?: string
   iamOwner?: "Y" | "N"
@@ -220,6 +221,7 @@ export interface RoomStatus {
   operator: string
   contentStamp: number
   operateStamp: number
+  playEpoch?: number
   everyoneCanOperatePlayer?: "Y" | "N"
   permissions?: RoomPermissionConfig
   content?: ContentData

@@ -18,6 +18,7 @@ import { normalizeQueue } from "./queueService"
 import { clearRoomChatHistory } from "./chatService"
 import { appendRoomNotice, clearRoomNoticeHistory } from "./roomNoticeService"
 import { toPlaybackMs, toTimestampMs } from "./repositories/normalizeRoomForStorage"
+import { clearRoomPlayEpoch, getRoomPlayEpoch, withRoomLock } from "./utils/roomLock"
 import {
   DEFAULT_ROOM_CONFIG,
   assertRoomPermission,
@@ -63,13 +64,14 @@ export async function handleRoomOperate(ctx: RequestContext): Promise<RequestRes
   const ip = ctx.headers["x-real-ip"] || ctx.headers["x-forwarded-for"] || ctx.ip
 
   if (operateType === "CREATE") return handleCreate(ctx.body as CreateBody, ua, ip)
-  if (operateType === "ENTER") return handleEnter(ctx.body as CommonBody, ua, ip)
-  if (operateType === "HEARTBEAT") return handleHeartbeat(ctx.body as CommonBody)
-  if (operateType === "LEAVE") return handleLeave(ctx.body as CommonBody)
-  if (operateType === "SET_ROOM_NAME") return handleSetRoomName(ctx.body as CommonBody)
-  if (operateType === "DELETE_ROOM") return handleDeleteRoom(ctx.body as CommonBody)
-  if (operateType === "SET_ROOM_PERMISSIONS") return handleSetRoomPermissions(ctx.body as CommonBody)
-  if (operateType === "TRANSFER_OWNER") return handleTransferOwner(ctx.body as CommonBody)
+  const roomId = String(ctx.body.roomId || "")
+  if (operateType === "ENTER") return withRoomLock(roomId, () => handleEnter(ctx.body as CommonBody, ua, ip))
+  if (operateType === "HEARTBEAT") return withRoomLock(roomId, () => handleHeartbeat(ctx.body as CommonBody))
+  if (operateType === "LEAVE") return withRoomLock(roomId, () => handleLeave(ctx.body as CommonBody))
+  if (operateType === "SET_ROOM_NAME") return withRoomLock(roomId, () => handleSetRoomName(ctx.body as CommonBody))
+  if (operateType === "DELETE_ROOM") return withRoomLock(roomId, () => handleDeleteRoom(ctx.body as CommonBody))
+  if (operateType === "SET_ROOM_PERMISSIONS") return withRoomLock(roomId, () => handleSetRoomPermissions(ctx.body as CommonBody))
+  if (operateType === "TRANSFER_OWNER") return withRoomLock(roomId, () => handleTransferOwner(ctx.body as CommonBody))
 
   return { code: "E4044" }
 }
@@ -112,6 +114,7 @@ async function handleDeleteRoom(body: CommonBody): Promise<RequestRes<RoRes>> {
   stopPlaylistImportForRoom(roomId)
   clearRoomChatHistory(roomId)
   clearRoomNoticeHistory(roomId)
+  clearRoomPlayEpoch(roomId)
   await roomRepo.update(roomId, {
     oState: "DELETED",
     playStatus: "PAUSED",
@@ -119,6 +122,7 @@ async function handleDeleteRoom(body: CommonBody): Promise<RequestRes<RoRes>> {
     emptyStamp: Date.now()
   })
   broadcaster.broadcastRoomDeleted(roomId)
+  broadcaster.closeRoom(roomId, 4004, "Room deleted")
   return { code: "0000", showMsg: "房间已删除" }
 }
 
@@ -182,6 +186,7 @@ async function handleLeave(body: CommonBody): Promise<RequestRes<RoRes>> {
     room.participants = []
     room.emptyStamp = Date.now()
     await roomRepo.update(roomId, room)
+    broadcaster.closeMemberSockets(roomId, clientId)
     appendRoomNotice({ roomId, type: "member", content: `${me.nickName || "成员"} 离开房间` })
     return { code: "0000" }
   }
@@ -189,6 +194,7 @@ async function handleLeave(body: CommonBody): Promise<RequestRes<RoRes>> {
   const participants = room.participants.filter(v => v.nonce !== clientId)
   const owner = resolveOwnerAfterParticipants(room, participants)
   const next = await roomRepo.update(roomId, { participants, owner }) || { ...room, participants, owner }
+  broadcaster.closeMemberSockets(roomId, clientId)
   if (owner !== room.owner) broadcaster.broadcastRoomInfo(roomId, buildRoomInfo(next))
   broadcastRoomNotice(roomId, "member", `${me.nickName || "成员"} 离开房间`)
   if (owner !== room.owner) {
@@ -310,6 +316,8 @@ async function handleCreate(
   if (body.roomData.pendingPlaylistImport) {
     startPlaylistImport({
       roomId,
+      actorClientId: clientId,
+      requireMemberInRoom: false,
       link: body.roomData.pendingPlaylistImport.link,
       items: body.roomData.pendingPlaylistImport.items,
       importedItemIds: body.roomData.pendingPlaylistImport.importedItemIds
@@ -325,6 +333,7 @@ async function handleCreate(
       operator: "",
       contentStamp: 0,
       operateStamp: now,
+      playEpoch: getRoomPlayEpoch(roomId),
       participants: [],
       iamOwner: "Y",
       roomRole: "owner",
@@ -393,6 +402,7 @@ export function toRoRes(room: Room, guestId?: string, iamOwner?: "Y" | "N"): RoR
     operator: room.operator,
     contentStamp: room.contentStamp,
     operateStamp: room.operateStamp,
+    playEpoch: getRoomPlayEpoch(room._id),
     participants,
     guestId,
     iamOwner: resolvedIamOwner,

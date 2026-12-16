@@ -1,14 +1,18 @@
-﻿import type { Server as HttpServer } from "http"
+﻿import type { IncomingMessage, Server as HttpServer } from "http"
 import { WebSocketServer } from "ws"
+import { env } from "./config/env"
 import { roomRepo } from "./repositories"
 import { resolveQueueItemContent } from "./music/musicAdapter"
 import { getPlaylistImportProgress, importPlaylistByLink, setPlaylistImportBroadcaster } from "./playlistImport"
 import { buildPlaybackUpdate, canOperatePlayer, shouldIgnoreRapidSameOperator } from "./playbackService"
 import { buildQueueRoomStatus, canOperateQueue, contentToQueueItem, getNextQueueIndex, getSkipQueueIndex, isPlayMode, moveQueueItemAfterCurrent, normalizeQueue, reconcileQueueCurrent, removeQueueItem, sanitizeQueueItems } from "./queueService"
 import { broadcaster } from "./websocket/broadcaster"
+import { isAllowedWsOrigin } from "./websocket/originGuard"
 import { DEFAULT_ROOM_CONFIG, canControlPlayback, canImportPlaylist, normalizeRoomConfig } from "./permissionService"
 import { appendChatMessage, checkChatRateLimit, getChatHistory, normalizeChatContent } from "./chatService"
 import { appendRoomNotice, getRoomNoticeHistory } from "./roomNoticeService"
+import { bumpRoomPlayEpoch, getRoomPlayEpoch, withRoomLock } from "./utils/roomLock"
+import { extractFirstHttpUrl } from "./utils/safeFetch"
 import type {
   ContentData,
   Participant,
@@ -29,21 +33,24 @@ import type {
   RoomConfig,
   RoomNoticeType,
   RoomQueue,
-  RoomStatus,
   SpeedRate
 } from "./types"
 
 const LAZY_RESOLVE_ROOM_INTERVAL_MS = 2000
 const LAZY_RESOLVE_FAIL_COOLDOWN_MS = 30 * 1000
 const STALE_PAUSE_AFTER_QUEUE_SWITCH_MS = 2500
+const MIN_LEGACY_AUTO_ADVANCE_MS = 1500
 const defaultRoomCfg: RoomConfig = DEFAULT_ROOM_CONFIG
 
 const lazyResolveRoomStamps = new Map<string, number>()
 const lazyResolveFailCache = new Map<string, number>()
 const queueSwitchPauseGuards = new Map<string, { guestId: string; until: number }>()
+const lastAutoAdvanceStamps = new Map<string, number>()
+
+export { isAllowedWsOrigin }
 
 export function setupWebSocket(server: HttpServer): WebSocketServer {
-  const wss = new WebSocketServer({ noServer: true })
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 })
   setPlaylistImportBroadcaster((roomId, data) => {
     if (data.responseType === "PLAYLIST_IMPORT_PROGRESS" && data.playlistImportProgress) {
       broadcaster.broadcastPlaylistImportProgress(roomId, data.playlistImportProgress)
@@ -52,9 +59,23 @@ export function setupWebSocket(server: HttpServer): WebSocketServer {
     broadcaster.broadcastToRoom(roomId, data)
   })
 
-  server.on("upgrade", (request, socket, head) => {
-    const url = new URL(request.url || "", `http://${request.headers.host}`)
-    if (url.pathname !== "/ws") return
+  server.on("upgrade", (request: IncomingMessage, socket, head) => {
+    let pathname = ""
+    try {
+      pathname = new URL(request.url || "", `http://${request.headers.host || "localhost"}`).pathname
+    } catch {
+      socket.destroy()
+      return
+    }
+    if (pathname !== "/ws") return
+
+    const originHeader = typeof request.headers.origin === "string" ? request.headers.origin : undefined
+    const hostHeader = typeof request.headers.host === "string" ? request.headers.host : undefined
+    if (!isAllowedWsOrigin(originHeader, hostHeader, env.corsOrigin)) {
+      socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
+      socket.destroy()
+      return
+    }
 
     wss.handleUpgrade(request, socket, head, ws => {
       wss.emit("connection", ws, request)
@@ -68,7 +89,9 @@ export function setupWebSocket(server: HttpServer): WebSocketServer {
     broadcaster.send(socket, { responseType: "CONNECTED" })
 
     socket.on("message", data => {
-      void handleMessage(socket, data)
+      void handleMessage(socket, data).catch(err => {
+        console.error("WebSocket message handler error", err instanceof Error ? err.message : err)
+      })
     })
     socket.on("close", () => {
       broadcaster.remove(socket)
@@ -85,12 +108,12 @@ export function setupWebSocket(server: HttpServer): WebSocketServer {
 async function handleMessage(socket: PtWebSocket, data: unknown): Promise<void> {
   const req = getReqObject(data)
   if (!req || !checkReqObject(req)) {
-    socket.close()
+    socket.close(1008, "Invalid message")
     return
   }
 
-  if (req.operateType !== "FIRST_SEND" && !isSocketInRoom(socket, req.roomId)) {
-    socket.close()
+  if (req.operateType !== "FIRST_SEND" && !isSocketBoundToRequest(socket, req)) {
+    socket.close(4003, "Unauthorized socket binding")
     return
   }
 
@@ -108,29 +131,43 @@ async function handleMessage(socket: PtWebSocket, data: unknown): Promise<void> 
   else if (req.operateType === "HEARTBEAT") handleHeartbeat(socket, req)
 }
 
-function isSocketInRoom(socket: PtWebSocket, roomId: string): boolean {
-  return Boolean(socket.roomId && socket.roomId === roomId)
+function isSocketBoundToRequest(socket: PtWebSocket, req: ReqBase): boolean {
+  return Boolean(
+    socket.roomId
+    && socket.clientId
+    && socket.roomId === req.roomId
+    && socket.clientId === req["x-pt-local-id"]
+  )
 }
 
 function handleHeartbeat(socket: PtWebSocket, req: ReqBase): void {
-  if (!socket.roomId || socket.roomId !== req.roomId) {
-    socket.close()
+  if (!isSocketBoundToRequest(socket, req)) {
+    socket.close(4003, "Unauthorized heartbeat")
     return
   }
   broadcaster.send(socket, { responseType: "HEARTBEAT" })
 }
 
 async function handleFirstSend(socket: PtWebSocket, req: ReqBase): Promise<void> {
+  const clientId = req["x-pt-local-id"]
+  if (socket.roomId && (socket.roomId !== req.roomId || socket.clientId !== clientId)) {
+    socket.close(4003, "Socket already bound to another room or identity")
+    return
+  }
+
   const room = await roomRepo.get(req.roomId)
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!room || !guestId) {
-    socket.close()
+  const guestId = getOperatorGuestId(clientId, room)
+  if (!room || room.oState !== "OK" || !guestId) {
+    socket.close(4003, "Not a room member")
     return
   }
 
   const roomCfg = normalizeRoomConfig(room.config || defaultRoomCfg)
   const queue = normalizeQueue(room.queue)
-  socket.roomId = req.roomId
+  socket.clientId = clientId
+  socket.guestId = guestId
+  broadcaster.joinRoom(socket, req.roomId)
+
   broadcaster.send(socket, {
     responseType: "NEW_STATUS",
     roomStatus: {
@@ -142,6 +179,7 @@ async function handleFirstSend(socket: PtWebSocket, req: ReqBase): Promise<void>
       operator: room.operator,
       contentStamp: room.contentStamp,
       operateStamp: room.operateStamp,
+      playEpoch: getRoomPlayEpoch(req.roomId),
       everyoneCanOperatePlayer: roomCfg.everyoneCanOperatePlayer,
       permissions: roomCfg.permissions,
       queue,
@@ -168,110 +206,288 @@ async function handleFirstSend(socket: PtWebSocket, req: ReqBase): Promise<void>
 }
 
 async function handleSetPlayer(socket: PtWebSocket, req: ReqOperatePlayer): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  if (!room) return
-
-  const clientId = req["x-pt-local-id"]
-  const isOwner = room.owner === clientId
-  if (!canOperatePlayer(room, clientId, defaultRoomCfg)) {
-    sendOperationError(socket, req)
+  if (!Number.isFinite(req.contentStamp) || req.contentStamp < 0) {
+    sendOperationError(socket, req, "播放进度不能为负数")
     return
   }
 
-  const guestId = getOperatorGuestId(clientId, room)
-  if (!guestId) {
-    socket.close()
-    return
-  }
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return
+    }
 
-  if (shouldIgnoreStalePauseAfterQueueSwitch(req.roomId, guestId, req.playStatus)) return
-  if (shouldIgnoreRapidSameOperator(room, guestId, req["x-pt-stamp"])) return
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return
+    }
 
-  const { patch, roomStatus } = buildPlaybackUpdate({ room, roomId: req.roomId, req, guestId, isOwner, defaultRoomCfg })
-  await roomRepo.update(req.roomId, patch)
-  broadcaster.broadcastRoomStatus(req.roomId, roomStatus)
+    const isOwner = room.owner === clientId
+    if (!canOperatePlayer(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return
+    }
+
+    const currentEpoch = getRoomPlayEpoch(req.roomId)
+    if (typeof req.playEpoch === "number" && req.playEpoch !== currentEpoch) return
+    const currentItemId = normalizeQueue(room.queue)?.currentItemId
+    if (typeof req.itemId === "string" && req.itemId.trim() && currentItemId && req.itemId !== currentItemId) {
+      return
+    }
+
+    const now = Date.now()
+    if (shouldIgnoreStalePauseAfterQueueSwitch(req.roomId, guestId, req.playStatus)) return
+    if (shouldIgnoreRapidSameOperator(room, guestId, now, req["x-pt-stamp"])) return
+
+    const { patch, roomStatus } = buildPlaybackUpdate({
+      room,
+      roomId: req.roomId,
+      req,
+      guestId,
+      isOwner,
+      defaultRoomCfg,
+      serverNow: now,
+      playEpoch: currentEpoch
+    })
+    await roomRepo.update(req.roomId, patch)
+    broadcaster.broadcastRoomStatus(req.roomId, roomStatus)
+  })
 }
 
 async function handleSetQueueIndex(socket: PtWebSocket, req: ReqSetQueueIndex): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const queue = normalizeQueue(room?.queue)
-  if (!room || !queue) return
-  if (!canControlPlayback(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  await switchQueueIndex(req.roomId, { ...room, queue }, req.index, req["x-pt-stamp"], req["x-pt-local-id"], "PLAYING")
+  const precheck = await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return null
+    }
+    const clientId = req["x-pt-local-id"]
+    if (!getOperatorGuestId(clientId, room)) {
+      socket.close(4003, "Not a room member")
+      return null
+    }
+    if (!canControlPlayback(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return null
+    }
+    const queue = normalizeQueue(room.queue)
+    if (!queue || req.index < 0 || req.index >= queue.items.length) return null
+    return { targetItem: queue.items[req.index] }
+  })
+  if (!precheck) return
+
+  const resolved = await resolveTargetItemOutsideLock(req.roomId, precheck.targetItem)
+  if (!resolved) return
+
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") return
+    const queue = normalizeQueue(room.queue)
+    if (!queue || !canControlPlayback(room, req["x-pt-local-id"], defaultRoomCfg)) return
+    const targetIdx = queue.items.findIndex(item => item.id === precheck.targetItem.id)
+    const idx = targetIdx >= 0 ? targetIdx : req.index
+    if (idx < 0 || idx >= queue.items.length) return
+    await commitQueueSwitchLocked(req.roomId, { ...room, queue }, idx, req["x-pt-local-id"], "PLAYING", resolved)
+  })
 }
 
 async function handleAdvanceQueue(socket: PtWebSocket, req: ReqAdvanceQueue): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const queue = normalizeQueue(room?.queue)
-  if (!room || !queue) return
-  if (!canControlPlayback(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  if (req.fromIndex !== queue.currentIndex) return
+  const decision = await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return null
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return null
+    }
+    if (!canControlPlayback(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return null
+    }
+    const queue = normalizeQueue(room.queue)
+    if (!queue || queue.items.length < 1) return null
 
-  const nextIndex = getNextQueueIndex(queue, req.direction)
-  if (nextIndex < 0) {
-    await pauseQueueAtEnd(req.roomId, { ...room, queue }, req)
-    return
-  }
+    const isAuto = req.direction === "auto"
+    if (isAuto && room.playStatus !== "PLAYING") return null
+    if (req.fromIndex !== queue.currentIndex) return null
+    if (typeof req.fromItemId === "string" && req.fromItemId.trim() && queue.currentItemId && req.fromItemId !== queue.currentItemId) {
+      return null
+    }
+    const currentEpoch = getRoomPlayEpoch(req.roomId)
+    if (typeof req.playEpoch === "number") {
+      if (req.playEpoch !== currentEpoch) return null
+    } else if (isAuto) {
+      const now = Date.now()
+      const lastAuto = lastAutoAdvanceStamps.get(req.roomId) || 0
+      if (now - lastAuto < MIN_LEGACY_AUTO_ADVANCE_MS) return null
+      lastAutoAdvanceStamps.set(req.roomId, now)
+    }
 
-  await switchQueueIndex(req.roomId, { ...room, queue }, nextIndex, req["x-pt-stamp"], req["x-pt-local-id"], "PLAYING")
+    const nextIndex = getNextQueueIndex(queue, req.direction)
+    if (nextIndex < 0) {
+      await pauseQueueAtEndLocked(req.roomId, { ...room, queue }, guestId, "队列播放结束")
+      return null
+    }
+
+    return {
+      expectedEpoch: currentEpoch,
+      fromItemId: queue.currentItemId,
+      targetIndex: nextIndex,
+      targetItem: queue.items[nextIndex]
+    }
+  })
+
+  if (!decision) return
+
+  const resolved = await resolveTargetItemOutsideLock(req.roomId, decision.targetItem)
+  if (!resolved) return
+
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") return
+    if (getRoomPlayEpoch(req.roomId) !== decision.expectedEpoch) return
+    const queue = normalizeQueue(room.queue)
+    if (!queue || !canControlPlayback(room, req["x-pt-local-id"], defaultRoomCfg)) return
+    if (decision.fromItemId && queue.currentItemId !== decision.fromItemId) return
+    const targetIdx = queue.items.findIndex(item => item.id === decision.targetItem.id)
+    const idx = targetIdx >= 0 ? targetIdx : decision.targetIndex
+    if (idx < 0 || idx >= queue.items.length) return
+    await commitQueueSwitchLocked(req.roomId, { ...room, queue }, idx, req["x-pt-local-id"], "PLAYING", resolved)
+  })
 }
 
 async function handleSetPlayMode(socket: PtWebSocket, req: ReqSetPlayMode): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const baseQueue = normalizeQueue(room?.queue)
-  if (!room || !baseQueue) return
-  if (!canControlPlayback(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!guestId || !isPlayMode(req.playMode)) return
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return
+    }
+    const baseQueue = normalizeQueue(room.queue)
+    if (!baseQueue) return
+    if (!canControlPlayback(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return
+    }
+    if (!isPlayMode(req.playMode)) return
 
-  const queue = normalizeQueue({ ...baseQueue, playMode: req.playMode }) as RoomQueue
-  await roomRepo.update(req.roomId, { queue, operator: guestId })
-  broadcaster.broadcastRoomStatus(req.roomId, buildQueueRoomStatus(req.roomId, room, queue, guestId))
-  broadcastRoomNotice(req.roomId, "playback", `播放方式切换为${playModeLabel(queue.playMode)}`)
+    const queue = normalizeQueue({ ...baseQueue, playMode: req.playMode }) as RoomQueue
+    await roomRepo.update(req.roomId, { queue, operator: guestId })
+    broadcaster.broadcastRoomStatus(
+      req.roomId,
+      buildQueueRoomStatus(req.roomId, room, queue, guestId, getRoomPlayEpoch(req.roomId))
+    )
+    broadcastRoomNotice(req.roomId, "playback", `播放方式切换为${playModeLabel(queue.playMode)}`)
+  })
 }
 
 async function handleAppendQueue(socket: PtWebSocket, req: ReqAppendQueue): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  if (!room) return
-  if (!canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg) && !canImportPlaylist(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!guestId) return
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return
+    }
+    // Least privilege: APPEND_QUEUE requires queue management permission (playlist import uses IMPORT_PLAYLIST)
+    if (!canOperateQueue(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return
+    }
 
-  const incoming = sanitizeQueueItems(req.items)
-  if (!incoming.length) return
+    const incoming = sanitizeQueueItems(req.items)
+    if (!incoming.length) return
 
-  const baseQueue: RoomQueue = normalizeQueue(room.queue)
-    || { items: [contentToQueueItem(room.content)], currentIndex: 0, playMode: "sequence" }
-  const queue = reconcileQueueCurrent(baseQueue, { ...baseQueue, items: [...baseQueue.items, ...incoming] })
+    const existingQueue = normalizeQueue(room.queue)
+    const wasEmptyQueue = Boolean(existingQueue && existingQueue.items.length === 0)
+    const baseQueue: RoomQueue = existingQueue
+      || { items: room.content?.audioUrl ? [contentToQueueItem(room.content)] : [], currentIndex: 0, playMode: "sequence" }
+    const queue = reconcileQueueCurrent(baseQueue, { ...baseQueue, items: [...baseQueue.items, ...incoming] })
 
-  await roomRepo.update(req.roomId, { queue, operator: guestId })
-  broadcaster.broadcastRoomStatus(req.roomId, buildQueueRoomStatus(req.roomId, room, queue, guestId))
-  broadcastRoomNotice(req.roomId, "queue", `添加了 ${incoming.length} 首歌曲到队列`)
+    if (wasEmptyQueue && queue.items.length > 0) {
+      const first = queue.items[queue.currentIndex]
+      const nextContent: ContentData = {
+        infoType: "podcast",
+        audioUrl: first.audioUrl || "",
+        sourceType: first.sourceType,
+        title: first.title,
+        imageUrl: first.imageUrl || "",
+        linkUrl: first.linkUrl || "",
+        seriesName: first.artist || ""
+      }
+      const now = Date.now()
+      const nextEpoch = bumpRoomPlayEpoch(req.roomId)
+      const updatedRoom: Room = {
+        ...room,
+        content: nextContent,
+        queue,
+        playStatus: "PAUSED",
+        contentStamp: 0,
+        operateStamp: now,
+        operator: guestId
+      }
+      await roomRepo.update(req.roomId, {
+        content: nextContent,
+        queue,
+        playStatus: "PAUSED",
+        contentStamp: 0,
+        operateStamp: now,
+        operator: guestId
+      })
+      broadcaster.broadcastRoomStatus(req.roomId, buildQueueRoomStatus(req.roomId, updatedRoom, queue, guestId, nextEpoch))
+      broadcastRoomNotice(req.roomId, "queue", `添加了 ${incoming.length} 首歌曲到队列`)
+      return
+    }
+
+    await roomRepo.update(req.roomId, { queue, operator: guestId })
+    broadcaster.broadcastRoomStatus(
+      req.roomId,
+      buildQueueRoomStatus(req.roomId, room, queue, guestId, getRoomPlayEpoch(req.roomId))
+    )
+    broadcastRoomNotice(req.roomId, "queue", `添加了 ${incoming.length} 首歌曲到队列`)
+  })
 }
 
 async function handleImportPlaylist(socket: PtWebSocket, req: ReqImportPlaylist): Promise<void> {
+  const clientId = req["x-pt-local-id"]
   const room = await roomRepo.get(req.roomId)
-  if (!room) return
-  if (!canImportPlaylist(room, req["x-pt-local-id"], defaultRoomCfg)) {
+  if (!room || room.oState !== "OK") {
+    socket.close(4004, "Room unavailable")
+    return
+  }
+  if (!getOperatorGuestId(clientId, room)) {
+    socket.close(4003, "Not a room member")
+    return
+  }
+  if (!canImportPlaylist(room, clientId, defaultRoomCfg)) {
     sendOperationError(socket, req)
     return
   }
-  if (!getOperatorGuestId(req["x-pt-local-id"], room)) return
-  if (!/^https?:\/\//i.test(req.link || "")) return
+  const cleanLink = extractFirstHttpUrl(req.link || "")
+  if (!cleanLink) {
+    sendOperationError(socket, req, "请提供有效的歌单链接")
+    return
+  }
 
-  const progress = await importPlaylistByLink(req.roomId, req.link)
+  const progress = await importPlaylistByLink(req.roomId, cleanLink, clientId)
   broadcaster.send(socket, {
     responseType: "PLAYLIST_IMPORT_PROGRESS",
     playlistImportProgress: progress
@@ -282,114 +498,215 @@ async function handleImportPlaylist(socket: PtWebSocket, req: ReqImportPlaylist)
 }
 
 async function handleQueueRemoveItem(socket: PtWebSocket, req: ReqQueueRemoveItem): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const baseQueue = normalizeQueue(room?.queue)
-  if (!room || !baseQueue) return
-  if (!canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!guestId) return
+  const decision = await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return null
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return null
+    }
+    const baseQueue = normalizeQueue(room.queue)
+    if (!baseQueue) return null
+    if (!canOperateQueue(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return null
+    }
 
-  const result = removeQueueItem(baseQueue, req.itemId)
-  if (!result) return
-  const removedItem = baseQueue.items.find(item => item.id === req.itemId)
+    const result = removeQueueItem(baseQueue, req.itemId)
+    if (!result) return null
+    const removedItem = baseQueue.items.find(item => item.id === req.itemId)
 
-  if (!result.queue.items.length) {
-    await roomRepo.update(req.roomId, {
-      queue: result.queue,
-      playStatus: "PAUSED",
-      contentStamp: 0,
-      operateStamp: req["x-pt-stamp"],
-      operator: guestId
-    })
-    broadcaster.broadcastRoomStatus(req.roomId, {
-      roomId: req.roomId,
-      content: room.content,
-      playStatus: "PAUSED",
-      speedRate: room.speedRate,
-      contentStamp: 0,
-      operateStamp: req["x-pt-stamp"],
-      operator: guestId,
-      queue: result.queue,
-      currentIndex: result.queue.currentIndex,
-      currentItemId: result.queue.currentItemId,
-      playMode: result.queue.playMode
-    })
-    broadcastRoomNotice(req.roomId, "queue", `删除歌曲：${removedItem?.title || "未知歌曲"}`)
-    return
-  }
+    if (!result.queue.items.length) {
+      const now = Date.now()
+      const nextEpoch = bumpRoomPlayEpoch(req.roomId)
+      const emptyContent: ContentData = {
+        infoType: "podcast",
+        audioUrl: "",
+        sourceType: "audio",
+        title: "",
+        imageUrl: "",
+        linkUrl: "",
+        seriesName: ""
+      }
+      await roomRepo.update(req.roomId, {
+        content: emptyContent,
+        queue: result.queue,
+        playStatus: "PAUSED",
+        contentStamp: 0,
+        operateStamp: now,
+        operator: guestId
+      })
+      broadcaster.broadcastRoomStatus(req.roomId, {
+        roomId: req.roomId,
+        content: emptyContent,
+        playStatus: "PAUSED",
+        speedRate: room.speedRate,
+        contentStamp: 0,
+        operateStamp: now,
+        playEpoch: nextEpoch,
+        operator: guestId,
+        queue: result.queue,
+        currentIndex: result.queue.currentIndex,
+        currentItemId: result.queue.currentItemId,
+        playMode: result.queue.playMode
+      })
+      broadcastRoomNotice(req.roomId, "queue", `删除歌曲：${removedItem?.title || "未知歌曲"}`)
+      return null
+    }
 
-  if (result.removedCurrent) {
-    await switchQueueIndex(req.roomId, { ...room, queue: result.queue }, result.queue.currentIndex, req["x-pt-stamp"], req["x-pt-local-id"], room.playStatus)
-    broadcastRoomNotice(req.roomId, "queue", `删除当前歌曲：${removedItem?.title || "未知歌曲"}`)
-    return
-  }
+    if (!result.removedCurrent) {
+      await roomRepo.update(req.roomId, {
+        queue: result.queue,
+        operator: guestId
+      })
+      broadcaster.broadcastRoomStatus(
+        req.roomId,
+        buildQueueRoomStatus(req.roomId, room, result.queue, guestId, getRoomPlayEpoch(req.roomId))
+      )
+      broadcastRoomNotice(req.roomId, "queue", `删除歌曲：${removedItem?.title || "未知歌曲"}`)
+      return null
+    }
 
-  await roomRepo.update(req.roomId, {
-    queue: result.queue,
-    operator: guestId
+    return {
+      targetItem: result.queue.items[result.queue.currentIndex],
+      removedTitle: removedItem?.title || "未知歌曲",
+      playStatus: room.playStatus
+    }
   })
-  broadcaster.broadcastRoomStatus(req.roomId, buildQueueRoomStatus(req.roomId, room, result.queue, guestId))
-  broadcastRoomNotice(req.roomId, "queue", `删除歌曲：${removedItem?.title || "未知歌曲"}`)
+
+  if (!decision) return
+
+  const resolved = await resolveTargetItemOutsideLock(req.roomId, decision.targetItem)
+  if (!resolved) return
+
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") return
+    const baseQueue = normalizeQueue(room.queue)
+    if (!baseQueue || !canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg)) return
+    const result = removeQueueItem(baseQueue, req.itemId)
+    if (!result || !result.queue.items.length) return
+    const idx = result.queue.items.findIndex(item => item.id === decision.targetItem.id)
+    const switchIdx = idx >= 0 ? idx : result.queue.currentIndex
+    await commitQueueSwitchLocked(
+      req.roomId,
+      { ...room, queue: result.queue },
+      switchIdx,
+      req["x-pt-local-id"],
+      room.playStatus,
+      resolved,
+      `删除当前歌曲：${decision.removedTitle}`
+    )
+  })
 }
 
 async function handleQueueSkipCurrent(socket: PtWebSocket, req: ReqQueueSkipCurrent): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const queue = normalizeQueue(room?.queue)
-  if (!room || !queue) return
-  if (!canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
+  const decision = await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return null
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return null
+    }
+    const queue = normalizeQueue(room.queue)
+    if (!queue) return null
+    if (!canOperateQueue(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return null
+    }
 
-  const skippedTitle = getCurrentQueueItemTitle(queue)
-  const nextIndex = getSkipQueueIndex(queue)
-  if (nextIndex < 0) {
-    await pauseQueueAtEnd(req.roomId, { ...room, queue }, req, "已跳过当前歌曲，队列暂无可播放歌曲")
-    return
-  }
+    const skippedTitle = getCurrentQueueItemTitle(queue)
+    const nextIndex = getSkipQueueIndex(queue)
+    if (nextIndex < 0) {
+      await pauseQueueAtEndLocked(req.roomId, { ...room, queue }, guestId, "已跳过当前歌曲，队列暂无可播放歌曲")
+      return null
+    }
 
-  await switchQueueIndex(
-    req.roomId,
-    { ...room, queue },
-    nextIndex,
-    req["x-pt-stamp"],
-    req["x-pt-local-id"],
-    room.playStatus,
-    `已跳过当前歌曲：${skippedTitle}`,
-  )
+    return {
+      expectedEpoch: getRoomPlayEpoch(req.roomId),
+      targetIndex: nextIndex,
+      targetItem: queue.items[nextIndex],
+      skippedTitle
+    }
+  })
+
+  if (!decision) return
+
+  const resolved = await resolveTargetItemOutsideLock(req.roomId, decision.targetItem)
+  if (!resolved) return
+
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") return
+    if (getRoomPlayEpoch(req.roomId) !== decision.expectedEpoch) return
+    const queue = normalizeQueue(room.queue)
+    if (!queue || !canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg)) return
+    const targetIdx = queue.items.findIndex(item => item.id === decision.targetItem.id)
+    const idx = targetIdx >= 0 ? targetIdx : decision.targetIndex
+    if (idx < 0 || idx >= queue.items.length) return
+    await commitQueueSwitchLocked(
+      req.roomId,
+      { ...room, queue },
+      idx,
+      req["x-pt-local-id"],
+      room.playStatus,
+      resolved,
+      `已跳过当前歌曲：${decision.skippedTitle}`
+    )
+  })
 }
 
 async function handleQueuePlayNext(socket: PtWebSocket, req: ReqQueuePlayNext): Promise<void> {
-  const room = await roomRepo.get(req.roomId)
-  const baseQueue = normalizeQueue(room?.queue)
-  if (!room || !baseQueue) return
-  if (!canOperateQueue(room, req["x-pt-local-id"], defaultRoomCfg)) {
-    sendOperationError(socket, req)
-    return
-  }
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!guestId) return
+  await withRoomLock(req.roomId, async () => {
+    const room = await roomRepo.get(req.roomId)
+    if (!room || room.oState !== "OK") {
+      socket.close(4004, "Room unavailable")
+      return
+    }
+    const clientId = req["x-pt-local-id"]
+    const guestId = getOperatorGuestId(clientId, room)
+    if (!guestId) {
+      socket.close(4003, "Not a room member")
+      return
+    }
+    const baseQueue = normalizeQueue(room.queue)
+    if (!baseQueue) return
+    if (!canOperateQueue(room, clientId, defaultRoomCfg)) {
+      sendOperationError(socket, req)
+      return
+    }
 
-  const queue = moveQueueItemAfterCurrent(baseQueue, req.itemId)
-  if (!queue) return
-  const targetItem = baseQueue.items.find(item => item.id === req.itemId)
+    const queue = moveQueueItemAfterCurrent(baseQueue, req.itemId)
+    if (!queue) return
+    const targetItem = baseQueue.items.find(item => item.id === req.itemId)
 
-  await roomRepo.update(req.roomId, {
-    queue,
-    operator: guestId
+    await roomRepo.update(req.roomId, {
+      queue,
+      operator: guestId
+    })
+    broadcaster.broadcastRoomStatus(
+      req.roomId,
+      buildQueueRoomStatus(req.roomId, room, queue, guestId, getRoomPlayEpoch(req.roomId))
+    )
+    broadcastRoomNotice(req.roomId, "queue", `设为下一首：${targetItem?.title || "未知歌曲"}`)
   })
-  broadcaster.broadcastRoomStatus(req.roomId, buildQueueRoomStatus(req.roomId, room, queue, guestId))
-  broadcastRoomNotice(req.roomId, "queue", `设为下一首：${targetItem?.title || "未知歌曲"}`)
 }
 
 async function handleChatSend(socket: PtWebSocket, req: ReqChatSend): Promise<void> {
   const room = await roomRepo.get(req.roomId)
   const participant = getRoomParticipant(req["x-pt-local-id"], room)
-  if (!room || !participant) {
-    socket.close()
+  if (!room || room.oState !== "OK" || !participant) {
+    socket.close(4003, "Not a room member")
     return
   }
 
@@ -417,13 +734,18 @@ async function handleChatSend(socket: PtWebSocket, req: ReqChatSend): Promise<vo
   })
 }
 
-async function pauseQueueAtEnd(roomId: string, room: Room, req: ReqAdvanceQueue | ReqQueueSkipCurrent, noticeContent = "队列播放结束"): Promise<void> {
-  const guestId = getOperatorGuestId(req["x-pt-local-id"], room)
-  if (!guestId) return
+async function pauseQueueAtEndLocked(
+  roomId: string,
+  room: Room,
+  guestId: string,
+  noticeContent = "队列播放结束"
+): Promise<void> {
+  const now = Date.now()
+  const nextEpoch = bumpRoomPlayEpoch(roomId)
   await roomRepo.update(roomId, {
     playStatus: "PAUSED",
     contentStamp: 0,
-    operateStamp: req["x-pt-stamp"],
+    operateStamp: now,
     operator: guestId,
     queue: room.queue
   })
@@ -432,7 +754,8 @@ async function pauseQueueAtEnd(roomId: string, room: Room, req: ReqAdvanceQueue 
     playStatus: "PAUSED",
     speedRate: room.speedRate,
     contentStamp: 0,
-    operateStamp: req["x-pt-stamp"],
+    operateStamp: now,
+    playEpoch: nextEpoch,
     operator: guestId,
     queue: room.queue,
     currentIndex: room.queue?.currentIndex,
@@ -442,13 +765,23 @@ async function pauseQueueAtEnd(roomId: string, room: Room, req: ReqAdvanceQueue 
   broadcastRoomNotice(roomId, "playback", noticeContent)
 }
 
-async function switchQueueIndex(
+async function resolveTargetItemOutsideLock(roomId: string, targetItem: QueueItem): Promise<ContentData | null> {
+  if (!targetItem.audioUrl && !canLazyResolveQueueItem(roomId, targetItem)) return null
+  const content = await resolveQueueItemContent(targetItem)
+  if (!content?.audioUrl) {
+    rememberLazyResolveFailure(targetItem)
+    return null
+  }
+  return content
+}
+
+async function commitQueueSwitchLocked(
   roomId: string,
   room: Room,
   index: number,
-  stamp: number,
   clientId: string,
   nextPlayStatus: "PLAYING" | "PAUSED",
+  content: ContentData,
   noticeContent?: string
 ): Promise<void> {
   const baseQueue = normalizeQueue(room.queue)
@@ -457,12 +790,6 @@ async function switchQueueIndex(
   if (!guestId) return
 
   const targetItem = baseQueue.items[index]
-  if (!targetItem.audioUrl && !canLazyResolveQueueItem(roomId, targetItem)) return
-  const content = await resolveQueueItemContent(targetItem)
-  if (!content?.audioUrl) {
-    rememberLazyResolveFailure(targetItem)
-    return
-  }
   const queue: RoomQueue = {
     ...baseQueue,
     currentIndex: index,
@@ -471,14 +798,17 @@ async function switchQueueIndex(
   }
   const cleanContent: ContentData = { ...content }
   delete cleanContent.queue
+  delete cleanContent.pendingPlaylistImport
   rememberQueueSwitchPauseGuard(roomId, guestId)
 
+  const now = Date.now()
+  const nextEpoch = bumpRoomPlayEpoch(roomId)
   await roomRepo.update(roomId, {
     content: cleanContent,
     queue,
     playStatus: nextPlayStatus,
     contentStamp: 0,
-    operateStamp: stamp,
+    operateStamp: now,
     operator: guestId
   })
   broadcaster.broadcastRoomStatus(roomId, {
@@ -487,7 +817,8 @@ async function switchQueueIndex(
     playStatus: nextPlayStatus,
     speedRate: room.speedRate,
     contentStamp: 0,
-    operateStamp: stamp,
+    operateStamp: now,
+    playEpoch: nextEpoch,
     operator: guestId,
     queue,
     currentIndex: queue.currentIndex,
@@ -535,7 +866,7 @@ function checkReqObject(data: ReqBase | ReqOperatePlayer | ReqSetQueueIndex | Re
     if (!req.playStatus || !req.speedRate) return false
     if (!["PLAYING", "PAUSED"].includes(req.playStatus)) return false
     if (!isSpeedRate(req.speedRate)) return false
-    if (typeof req.contentStamp !== "number") return false
+    if (typeof req.contentStamp !== "number" || !Number.isFinite(req.contentStamp)) return false
   }
 
   if (data.operateType === "SET_QUEUE_INDEX") {
@@ -561,7 +892,7 @@ function checkReqObject(data: ReqBase | ReqOperatePlayer | ReqSetQueueIndex | Re
 
   if (data.operateType === "IMPORT_PLAYLIST") {
     const req = data as ReqImportPlaylist
-    if (typeof req.link !== "string" || !/^https?:\/\//i.test(req.link)) return false
+    if (typeof req.link !== "string" || !extractFirstHttpUrl(req.link)) return false
   }
 
   if (data.operateType === "QUEUE_REMOVE_ITEM" || data.operateType === "QUEUE_PLAY_NEXT") {
@@ -631,7 +962,7 @@ function getPermissionDeniedMessage(operateType: string): string {
   if (operateType === "QUEUE_REMOVE_ITEM" || operateType === "QUEUE_SKIP_CURRENT" || operateType === "QUEUE_PLAY_NEXT") {
     return "房主已关闭普通成员管理队列权限"
   }
-  if (operateType === "APPEND_QUEUE") return "房主已关闭普通成员添加歌曲或导入歌单权限"
+  if (operateType === "APPEND_QUEUE") return "房主已关闭普通成员管理队列权限"
   return "房主已关闭普通成员播放控制权限"
 }
 
