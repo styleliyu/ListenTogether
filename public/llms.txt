@@ -1,0 +1,25 @@
+# 一起听 · AllCanListen
+
+> 免注册的网页多人实时同步听音乐、播客与本地音频工具，让异地朋友听在同一个进度里。
+
+- 官方网站：https://podcast.still-fantasy.com/
+- 开源仓库：https://github.com/styleliyu/ListenTogether
+- 适用场景：情侣/朋友异地一起听歌、同步听播客、多人共享播放队列、在线播放本地普通或加密音乐文件
+- ICP 备案：皖ICP备2026039197号-2（https://beian.miit.gov.cn/）
+
+## 核心能力
+
+- **免注册开房**：打开首页即可创建房间，把房间链接分享给朋友即可加入，无需注册账号。
+- **多平台链接解析**：支持粘贴网易云音乐、QQ音乐、酷狗、酷我、千千音乐的单曲或歌单链接批量加入队列。
+- **本地普通与加密音频支持**：支持 `mp3`、`m4a`、`aac`、`flac`、`wav`、`ogg`，以及 `ncm`、`qmc`、`kgm`、`kwm` 等常见加密音乐格式的本地解密与播放。
+- **实时播放同步**：基于 WebSocket 同步房间内的播放、暂停、进度拖动、上一首/下一首和播放模式。
+
+## 公开入口
+
+- [首页](https://podcast.still-fantasy.com/)：产品介绍、使用教程与快速创建房间入口
+- [创建房间](https://podcast.still-fantasy.com/create)：粘贴音乐链接或导入本地音频建立同步房间
+- [加入房间](https://podcast.still-fantasy.com/join)：输入房间号加入已有同步房间
+
+## 说明与边界
+
+- 动态房间页面（`/room/*`）和接口（`/api/*`、`/ws`、`/uploads/*`）属于用户实时会话内容，已在 `robots.txt` 中禁止抓取。

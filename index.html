@@ -1,35 +1,128 @@
 <!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>一起听</title>
-    <meta name="author" content="yenche123" />
-    <meta name="description" content="和朋友实时同步听音乐、播客和本地音频。" />
-    
-    <meta property="og:title" content="一起听">
-    <meta property="og:description" content="和朋友实时同步听音乐、播客和本地音频。">
-    <meta property="og:image" content="https://yenche123-1300458905.cos.ap-shanghai.myqcloud.com/podcast-together/radio.png" />
-    <meta property="og:site_name" content="podcast-together" />
+    <title>一起听 · AllCanListen — 和朋友异地实时同步听音乐、播客与本地音频</title>
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="description"
+      content="一起听（AllCanListen）是免注册的网页实时同步听歌与播客工具：支持粘贴网易云、QQ、酷狗、酷我、千千音乐单曲或歌单链接，以及导入 mp3/flac/ncm/qmc/kgm/kwm 等本地普通与加密音频，分享房间链接即可与朋友保持同一播放进度。"
+    />
+    <link rel="canonical" href="https://podcast.still-fantasy.com/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content="https://podcast.still-fantasy.com/" />
+    <meta property="og:site_name" content="一起听 · AllCanListen" />
+    <meta property="og:title" content="一起听 · AllCanListen — 和朋友实时同步听音乐、播客与本地音频" />
+    <meta
+      property="og:description"
+      content="不需要注册，创建房间并分享链接即可与朋友异地同步听歌、播客与本地音频，支持多平台歌单解析与常见加密音频格式本地解密播放。"
+    />
+    <meta property="og:image" content="https://podcast.still-fantasy.com/apple-touch-icon.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="一起听" />
-    <meta name="twitter:description" content="和朋友实时同步听音乐、播客和本地音频。" />
-    <meta name="twitter:image" content="https://yenche123-1300458905.cos.ap-shanghai.myqcloud.com/podcast-together/radio.png" />
+    <meta name="twitter:title" content="一起听 · AllCanListen — 实时同步听音乐与播客" />
+    <meta
+      name="twitter:description"
+      content="免注册实时同步听歌、播客与本地加密音频，创建房间分享链接，和朋友听在同一个进度里。"
+    />
+    <meta name="twitter:image" content="https://podcast.still-fantasy.com/apple-touch-icon.png" />
 
     <meta content="yes" name="apple-mobile-web-app-capable" />
     <meta name="apple-mobile-web-app-title" content="一起听" />
 
-    <link rel="apple-touch-icon" sizes="256x256" href="/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
-    <meta name="msapplication-TileColor" content="#ffc40d">
-    <meta name="theme-color" content="#282828">
+    <link rel="apple-touch-icon" sizes="256x256" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5" />
+    <meta name="msapplication-TileColor" content="#ffc40d" />
+    <meta name="theme-color" content="#282828" />
     <link rel="manifest" href="/manifest.json" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://podcast.still-fantasy.com/#website",
+            "url": "https://podcast.still-fantasy.com/",
+            "name": "一起听 · AllCanListen",
+            "alternateName": ["一起听", "AllCanListen"],
+            "inLanguage": "zh-CN",
+            "description": "免注册的多人实时同步听音乐、播客与本地音频网页应用。"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://podcast.still-fantasy.com/#app",
+            "name": "一起听 · AllCanListen",
+            "url": "https://podcast.still-fantasy.com/",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "isAccessibleForFree": true,
+            "sameAs": ["https://github.com/styleliyu/ListenTogether"],
+            "description": "支持创建多人同步听歌房间，粘贴网易云、QQ、酷狗、酷我、千千音乐单曲/歌单链接或导入 mp3/flac/wav/ncm/qmc/kgm/kwm 本地音频，通过 WebSocket 实时同步播放、暂停、进度与切歌。",
+            "featureList": [
+              "免注册创建房间并生成分享链接",
+              "WebSocket 实时同步播放、暂停、进度拖动、切歌与播放模式",
+              "支持粘贴网易云、QQ、酷狗、酷我、千千音乐单曲与歌单链接",
+              "支持本地导入 mp3、m4a、aac、flac、wav、ogg 及 ncm、qmc、kgm、kwm 等常见加密音乐格式",
+              "支持多人房间队列协作与大歌单批量导入进度追踪"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://podcast.still-fantasy.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "一起听（AllCanListen）需要注册账号吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "不需要注册。打开网站点击创建房间，导入歌曲或播客后把房间链接发给朋友即可一起同步收听。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "支持哪些音乐来源和本地音频格式？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "支持粘贴网易云音乐、QQ音乐、酷狗、酷我、千千音乐的单曲或歌单链接，也支持导入本地 mp3、m4a、aac、flac、wav、ogg 以及 ncm、qmc、kgm、kwm 等常见加密音乐格式。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "多人同时听歌如何保持进度同步？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "同一房间内的成员通过 WebSocket 实时同步播放状态，包括播放、暂停、进度拖动、上一首、下一首与播放模式。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.7;">
+        <h1>一起听 · AllCanListen</h1>
+        <p>和朋友异地实时同步听音乐、播客和本地音频的免注册网页应用。创建房间后分享链接，同一房间内的成员即可保持一致的播放进度。</p>
+        <h2>核心功能</h2>
+        <ul>
+          <li>免注册创建房间，支持链接直接分享与加入。</li>
+          <li>粘贴网易云、QQ、酷狗、酷我、千千音乐的单曲或歌单链接一次添加。</li>
+          <li>支持本地上传 mp3、m4a、aac、flac、wav、ogg，以及 ncm、qmc、kgm、kwm 等常见加密音乐格式。</li>
+          <li>房间内实时同步播放、暂停、进度拖动、切歌与播放模式。</li>
+        </ul>
+        <p>请启用 JavaScript 以使用完整播放器功能。开源代码：<a href="https://github.com/styleliyu/ListenTogether">GitHub</a> · <a href="https://beian.miit.gov.cn/">皖ICP备2026039197号-2</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

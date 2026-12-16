@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /room/
+Disallow: /api/
+Disallow: /ws
+Disallow: /uploads/
+
+Sitemap: https://podcast.still-fantasy.com/sitemap.xml
