@@ -251,7 +251,14 @@ export default function IndexPage() {
           </article>
         </section>
 
-        <p className="index-footer-note">把声音留在一起，也把距离放轻一点。</p>
+        <footer className="index-footer" aria-label="站点页脚">
+          <p className="index-footer-note">把声音留在一起，也把距离放轻一点。</p>
+          <p className="index-beian">
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+              皖ICP备2026039197号-2
+            </a>
+          </p>
+        </footer>
       </main>
 
       {showTutorial && (

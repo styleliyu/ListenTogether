@@ -474,12 +474,34 @@
   line-height: 19px;
 }
 
-.index-footer-note {
+.index-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.index-footer-note,
+.index-beian {
   margin: 0;
   color: var(--index-muted);
   font-size: 11px;
   letter-spacing: .06em;
   line-height: 18px;
+}
+
+.index-beian a {
+  color: inherit;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+.index-beian a:hover,
+.index-beian a:focus-visible {
+  color: var(--index-ink, currentColor);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .index-dropdown {
@@ -753,7 +775,7 @@
     font-size: 13px;
   }
 
-  .index-footer-note {
+  .index-footer {
     padding-bottom: 6px;
   }
 
