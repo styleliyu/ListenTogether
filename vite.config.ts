@@ -19,9 +19,11 @@ export default defineConfig(() => {
           type: 'module'
         },
         includeAssets: [
-          "apple-touch-icon.png", 
-          "favicon-32x32.png", 
-          "favicon-16x16.png", 
+          "apple-touch-icon.png",
+          "favicon.svg",
+          "favicon.ico",
+          "favicon-32x32.png",
+          "favicon-16x16.png",
           "safari-pinned-tab.svg"
         ]
       })
